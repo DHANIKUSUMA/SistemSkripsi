@@ -24,6 +24,8 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
+        abort_unless(app()->environment(['local', 'testing']), 404);
+
         $request->authenticate();
 
         $request->session()->regenerate();

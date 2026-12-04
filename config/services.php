@@ -34,5 +34,20 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    'google' => [
+    'client_id' => env('GOOGLE_CLIENT_ID'),
+    'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+    'redirect' => env('GOOGLE_REDIRECT_URI'),
+
+    'allowed_hosted_domains' => array_filter(
+        array_map(
+            'strtolower',
+            array_map(
+                'trim',
+                explode(',', env('GOOGLE_ALLOWED_HOSTED_DOMAINS', ''))
+            )
+        )
+    ),
+],
 
 ];

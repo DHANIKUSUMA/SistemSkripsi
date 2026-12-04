@@ -14,7 +14,19 @@ class AuthenticationTest extends TestCase
     {
         $response = $this->get('/login');
 
-        $response->assertStatus(200);
+        $response
+            ->assertOk()
+            ->assertSee('name="email"', false)
+            ->assertSee('name="password"', false);
+    }
+
+    public function test_password_login_form_is_hidden_in_production(): void
+    {
+        $this->app->detectEnvironment(fn (): string => 'production');
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertDontSee('name="password"', false);
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void
@@ -28,6 +40,19 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_password_login_is_unavailable_in_production(): void
+    {
+        $this->withoutMiddleware();
+        $this->app->detectEnvironment(fn (): string => 'production');
+
+        $this->post('/login', [
+            'email' => 'dummy@example.com',
+            'password' => 'password',
+        ])->assertNotFound();
+
+        $this->assertGuest();
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void
