@@ -10,6 +10,8 @@ class UserSeeder extends Seeder
 {
     private const LOCAL_LOGIN_PASSWORD = 'password';
 
+    private const LOCAL_DEFAULT_ADVISOR_QUOTA = 5;
+
     public function run(): void
     {
         $isLocal = app()->environment('local');
@@ -78,7 +80,14 @@ class UserSeeder extends Seeder
 
             // Buat profil dosen.
             if ($account['role'] === 'dosen') {
-                $user->dosen()->firstOrCreate([]);
+                $dosen = $user->dosen()->firstOrCreate([]);
+
+                if ($isLocal) {
+                    $dosen->kapasitasPembimbing()->firstOrCreate([], [
+                        'kuota_maksimal' => self::LOCAL_DEFAULT_ADVISOR_QUOTA,
+                        'is_available' => true,
+                    ]);
+                }
             }
 
             $this->command->info(

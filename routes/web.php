@@ -4,7 +4,10 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Dosen\PengajuanPembimbingController as DosenPengajuanController;
 use App\Http\Controllers\DosenController;
+use App\Http\Controllers\Korprodi\KapasitasPembimbingController;
+use App\Http\Controllers\Mahasiswa\PengajuanPembimbingController as MahasiswaPengajuanController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
@@ -76,4 +79,37 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::resource('dosen', DosenController::class);
 
         });
+});
+Route::middleware(['auth', 'active'])->group(function () {
+
+    // MAHASISWA
+    Route::middleware('role:mahasiswa')->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
+        Route::get('/pengajuan-pembimbing', [MahasiswaPengajuanController::class, 'index'])
+            ->name('pengajuan-pembimbing.index');
+
+        Route::post('/pengajuan-pembimbing', [MahasiswaPengajuanController::class, 'store'])
+            ->name('pengajuan-pembimbing.store');
+    });
+
+    // DOSEN
+    Route::middleware('role:dosen')->prefix('dosen')->name('dosen.')->group(function () {
+        Route::get('/pengajuan-pembimbing', [DosenPengajuanController::class, 'index'])
+            ->name('pengajuan-pembimbing.index');
+
+        Route::patch('/pengajuan-pembimbing/{id}/approve', [DosenPengajuanController::class, 'approve'])
+            ->name('pengajuan-pembimbing.approve');
+
+        Route::patch('/pengajuan-pembimbing/{id}/reject', [DosenPengajuanController::class, 'reject'])
+            ->name('pengajuan-pembimbing.reject');
+    });
+
+    // KORPRODI
+    Route::middleware('role:korprodi')->prefix('korprodi')->name('korprodi.')->group(function () {
+        Route::get('/kapasitas-pembimbing', [KapasitasPembimbingController::class, 'index'])
+            ->name('kapasitas-pembimbing.index');
+
+        Route::put('/kapasitas-pembimbing/{dosen}', [KapasitasPembimbingController::class, 'update'])
+            ->name('kapasitas-pembimbing.update');
+    });
+
 });

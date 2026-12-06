@@ -15,6 +15,20 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+
+                    @if (Auth::user()->role === 'mahasiswa')
+                        <x-nav-link :href="route('mahasiswa.pengajuan-pembimbing.index')" :active="request()->routeIs('mahasiswa.pengajuan-pembimbing.*')">
+                            {{ __('Pengajuan Pembimbing') }}
+                        </x-nav-link>
+                    @elseif (Auth::user()->role === 'dosen')
+                        <x-nav-link :href="route('dosen.pengajuan-pembimbing.index')" :active="request()->routeIs('dosen.pengajuan-pembimbing.*')">
+                            {{ __('Pengajuan Mahasiswa') }}
+                        </x-nav-link>
+                    @elseif (Auth::user()->role === 'korprodi')
+                        <x-nav-link :href="route('korprodi.kapasitas-pembimbing.index')" :active="request()->routeIs('korprodi.kapasitas-pembimbing.*')">
+                            {{ __('Kapasitas Dosen') }}
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
@@ -70,6 +84,20 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+
+            @if (Auth::user()->role === 'mahasiswa')
+                <x-responsive-nav-link :href="route('mahasiswa.pengajuan-pembimbing.index')" :active="request()->routeIs('mahasiswa.pengajuan-pembimbing.*')">
+                    {{ __('Pengajuan Pembimbing') }}
+                </x-responsive-nav-link>
+            @elseif (Auth::user()->role === 'dosen')
+                <x-responsive-nav-link :href="route('dosen.pengajuan-pembimbing.index')" :active="request()->routeIs('dosen.pengajuan-pembimbing.*')">
+                    {{ __('Pengajuan Mahasiswa') }}
+                </x-responsive-nav-link>
+            @elseif (Auth::user()->role === 'korprodi')
+                <x-responsive-nav-link :href="route('korprodi.kapasitas-pembimbing.index')" :active="request()->routeIs('korprodi.kapasitas-pembimbing.*')">
+                    {{ __('Kapasitas Dosen') }}
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->

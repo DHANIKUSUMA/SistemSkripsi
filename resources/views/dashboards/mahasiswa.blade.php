@@ -19,6 +19,13 @@
                 <p class="mt-4">
                     Pantau progres skripsi, bimbingan, dan status keaktifan Anda.
                 </p>
+
+                <a
+                    href="{{ route('mahasiswa.pengajuan-pembimbing.index') }}"
+                    class="mt-6 inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                >
+                    Ajukan Dosen Pembimbing
+                </a>
             </div>
         </div>
     </div>
