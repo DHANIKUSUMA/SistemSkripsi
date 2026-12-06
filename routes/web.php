@@ -1,6 +1,8 @@
 
 <?php
 
+use App\Http\Controllers\Admin\SiakadSyncController;
+use App\Http\Controllers\Admin\SiakadSyncLogController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\DashboardController;
@@ -74,9 +76,21 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('admin.')
         ->group(function () {
 
-            Route::resource('users', UserController::class);
+            Route::resource('users', UserController::class)->except(['destroy']);
+            Route::patch('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])
+                ->name('users.toggle-status');
             Route::resource('mahasiswa', MahasiswaController::class);
             Route::resource('dosen', DosenController::class);
+
+            Route::get('/siakad-sync', [SiakadSyncController::class, 'index'])
+                ->name('siakad-sync.index');
+            Route::post('/siakad-sync', [SiakadSyncController::class, 'store'])
+                ->name('siakad-sync.store');
+
+            Route::get('/siakad-logs', [SiakadSyncLogController::class, 'index'])
+                ->name('siakad-logs.index');
+            Route::get('/siakad-logs/{log}', [SiakadSyncLogController::class, 'show'])
+                ->name('siakad-logs.show');
 
         });
 });

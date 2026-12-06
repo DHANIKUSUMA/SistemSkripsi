@@ -28,6 +28,16 @@
                         <x-nav-link :href="route('korprodi.kapasitas-pembimbing.index')" :active="request()->routeIs('korprodi.kapasitas-pembimbing.*')">
                             {{ __('Kapasitas Dosen') }}
                         </x-nav-link>
+                    @elseif (Auth::user()->role === 'admin')
+                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
+                            {{ __('Kelola Akun') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('admin.siakad-sync.index')" :active="request()->routeIs('admin.siakad-sync.*')">
+                            {{ __('Sinkronisasi SIAKAD') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('admin.siakad-logs.index')" :active="request()->routeIs('admin.siakad-logs.*')">
+                            {{ __('Log Sinkronisasi') }}
+                        </x-nav-link>
                     @endif
                 </div>
             </div>
@@ -96,6 +106,16 @@
             @elseif (Auth::user()->role === 'korprodi')
                 <x-responsive-nav-link :href="route('korprodi.kapasitas-pembimbing.index')" :active="request()->routeIs('korprodi.kapasitas-pembimbing.*')">
                     {{ __('Kapasitas Dosen') }}
+                </x-responsive-nav-link>
+            @elseif (Auth::user()->role === 'admin')
+                <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
+                    {{ __('Kelola Akun') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.siakad-sync.index')" :active="request()->routeIs('admin.siakad-sync.*')">
+                    {{ __('Sinkronisasi SIAKAD') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.siakad-logs.index')" :active="request()->routeIs('admin.siakad-logs.*')">
+                    {{ __('Log Sinkronisasi') }}
                 </x-responsive-nav-link>
             @endif
         </div>

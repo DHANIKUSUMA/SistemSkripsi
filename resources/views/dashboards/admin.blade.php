@@ -19,6 +19,29 @@
                 <p class="mt-4">
                     Kelola akun dan hak akses pengguna sistem.
                 </p>
+
+                <div class="mt-6 flex flex-wrap gap-3">
+                    <a
+                        href="{{ route('admin.users.index') }}"
+                        class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                    >
+                        Kelola Akun Pengguna
+                    </a>
+
+                    <a
+                        href="{{ route('admin.siakad-sync.index') }}"
+                        class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                    >
+                        Sinkronisasi SISRI / SIAKAD
+                    </a>
+
+                    <a
+                        href="{{ route('admin.siakad-logs.index') }}"
+                        class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                    >
+                        Log Sinkronisasi
+                    </a>
+                </div>
             </div>
         </div>
     </div>
