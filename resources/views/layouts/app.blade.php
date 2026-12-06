@@ -5,9 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="theme-color" content="#0B2340">
-        <meta name="description" content="SISRI — Sistem Informasi Pemantauan Progres Skripsi dan Deteksi Inaktivitas Mahasiswa, Universitas Trunojoyo Madura.">
+        <meta name="description" content="SIPROGRES — Sistem Pemantauan Progres Skripsi dan Deteksi Inaktivitas Mahasiswa, Universitas Trunojoyo Madura.">
 
-        <title>{{ $title ?? 'SISRI · Sistem Informasi Skripsi' }}</title>
+        <title>{{ $title ?? 'SIPROGRES · Sistem Pemantauan Progres Skripsi' }}</title>
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -58,8 +58,8 @@
                         <x-icon name="graduation-cap" class="h-6 w-6 text-white" stroke-width="1.7" />
                     </span>
                     <span x-show="!collapsed" x-transition.opacity class="min-w-0 leading-tight">
-                        <span class="block text-[15px] font-extrabold tracking-[0.12em] text-white">SISRI</span>
-                        <span class="block truncate text-[11px] font-medium text-brand-200/70">Sistem Informasi Skripsi</span>
+                        <span class="block text-[15px] font-extrabold tracking-[0.12em] text-white">SIPROGRES</span>
+                        <span class="block truncate text-[11px] font-medium text-brand-200/70">Sistem Pemantauan Progres Skripsi</span>
                     </span>
                 </div>
 
@@ -117,7 +117,7 @@
 
                 <footer class="border-t border-line/70 px-4 py-5 sm:px-6 lg:px-8">
                     <div class="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-2 text-xs text-muted sm:flex-row">
-                        <p>&copy; {{ now()->year }} SISRI · Universitas Trunojoyo Madura</p>
+                        <p>&copy; {{ now()->year }} SIPROGRES · Universitas Trunojoyo Madura</p>
                         <p class="flex items-center gap-1.5">
                             <span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
                             Sistem Pemantauan Skripsi

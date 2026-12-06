@@ -1,84 +1,82 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Detail Akun Pengguna
-            </h2>
-
-            <a
-                href="{{ route('admin.users.edit', $user) }}"
-                class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">Detail Akun Pengguna</h1>
+                <p class="mt-1 text-sm text-muted">Informasi akun dan profil akademik terkait.</p>
+            </div>
+            <a href="{{ route('admin.users.edit', $user) }}" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">
+                <x-icon name="pencil" class="h-4 w-4" />
                 Ubah Akun
             </a>
         </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-4xl mx-auto space-y-6 sm:px-6 lg:px-8">
-            <div class="rounded-lg bg-white p-6 shadow-sm">
-                <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                        <dt class="text-xs font-medium uppercase text-gray-500">Nama</dt>
-                        <dd class="mt-1 text-sm text-gray-900">{{ $user->name }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-medium uppercase text-gray-500">Email</dt>
-                        <dd class="mt-1 text-sm text-gray-900">{{ $user->email }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-medium uppercase text-gray-500">Role</dt>
-                        <dd class="mt-1 text-sm text-gray-900">{{ ucfirst($user->role) }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-medium uppercase text-gray-500">Status Akun</dt>
-                        <dd class="mt-1 text-sm text-gray-900">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</dd>
-                    </div>
-                </dl>
-
-                @if ($user->mahasiswa)
-                    <div class="mt-6 border-t border-gray-200 pt-6">
-                        <h3 class="text-sm font-semibold text-gray-800">Profil Mahasiswa</h3>
-                        <dl class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                                <dt class="text-xs font-medium uppercase text-gray-500">NIM</dt>
-                                <dd class="mt-1 text-sm text-gray-900">{{ $user->mahasiswa->nim ?? '-' }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-xs font-medium uppercase text-gray-500">Program Studi</dt>
-                                <dd class="mt-1 text-sm text-gray-900">{{ $user->mahasiswa->program_studi ?? '-' }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-xs font-medium uppercase text-gray-500">Angkatan</dt>
-                                <dd class="mt-1 text-sm text-gray-900">{{ $user->mahasiswa->angkatan ?? '-' }}</dd>
-                            </div>
-                            <div>
-                                <dt class="text-xs font-medium uppercase text-gray-500">Status Registrasi</dt>
-                                <dd class="mt-1 text-sm text-gray-900">{{ $user->mahasiswa->status_registrasi }}</dd>
-                            </div>
-                        </dl>
-                    </div>
-                @elseif ($user->dosen)
-                    <div class="mt-6 border-t border-gray-200 pt-6">
-                        <h3 class="text-sm font-semibold text-gray-800">Profil Dosen</h3>
-                        <dl class="mt-3">
-                            <div>
-                                <dt class="text-xs font-medium uppercase text-gray-500">NIDN</dt>
-                                <dd class="mt-1 text-sm text-gray-900">{{ $user->dosen->nidn ?? '-' }}</dd>
-                            </div>
-                        </dl>
-                    </div>
-                @endif
-
-                <div class="mt-6">
-                    <a
-                        href="{{ route('admin.users.index') }}"
-                        class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 hover:bg-gray-50"
-                    >
-                        Kembali ke Daftar
-                    </a>
+    <div class="mx-auto max-w-4xl space-y-6">
+        <x-ui.card title="Informasi Akun" icon="user-round">
+            <div class="mb-6 flex items-center gap-4">
+                <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-xl font-bold text-brand-600 ring-1 ring-brand-100">
+                    {{ strtoupper(substr($user->name, 0, 1)) }}
+                </span>
+                <div class="min-w-0">
+                    <p class="truncate text-lg font-bold text-ink">{{ $user->name }}</p>
+                    <p class="text-sm text-muted">{{ $user->email }}</p>
                 </div>
             </div>
+
+            <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div class="rounded-xl border border-line bg-canvas p-4">
+                    <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted">Role</dt>
+                    <dd class="mt-1.5"><x-ui.badge tone="info">{{ ucfirst($user->role) }}</x-ui.badge></dd>
+                </div>
+                <div class="rounded-xl border border-line bg-canvas p-4">
+                    <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted">Status Akun</dt>
+                    <dd class="mt-1.5">
+                        @if ($user->is_active)
+                            <x-ui.badge tone="success" dot>Aktif</x-ui.badge>
+                        @else
+                            <x-ui.badge tone="danger" dot>Nonaktif</x-ui.badge>
+                        @endif
+                    </dd>
+                </div>
+            </dl>
+        </x-ui.card>
+
+        @if ($user->mahasiswa)
+            <x-ui.card title="Profil Mahasiswa" icon="graduation-cap">
+                <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="rounded-xl border border-line bg-canvas p-4">
+                        <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted">NIM</dt>
+                        <dd class="mt-1 text-sm font-semibold text-ink">{{ $user->mahasiswa->nim ?? '-' }}</dd>
+                    </div>
+                    <div class="rounded-xl border border-line bg-canvas p-4">
+                        <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted">Program Studi</dt>
+                        <dd class="mt-1 text-sm font-semibold text-ink">{{ $user->mahasiswa->program_studi ?? '-' }}</dd>
+                    </div>
+                    <div class="rounded-xl border border-line bg-canvas p-4">
+                        <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted">Angkatan</dt>
+                        <dd class="mt-1 text-sm font-semibold text-ink">{{ $user->mahasiswa->angkatan ?? '-' }}</dd>
+                    </div>
+                    <div class="rounded-xl border border-line bg-canvas p-4">
+                        <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted">Status Registrasi</dt>
+                        <dd class="mt-1 text-sm font-semibold text-ink">{{ $user->mahasiswa->status_registrasi }}</dd>
+                    </div>
+                </dl>
+            </x-ui.card>
+        @elseif ($user->dosen)
+            <x-ui.card title="Profil Dosen" icon="users">
+                <div class="max-w-sm rounded-xl border border-line bg-canvas p-4">
+                    <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted">NIDN</dt>
+                    <dd class="mt-1 text-sm font-semibold text-ink">{{ $user->dosen->nidn ?? '-' }}</dd>
+                </div>
+            </x-ui.card>
+        @endif
+
+        <div>
+            <a href="{{ route('admin.users.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink shadow-sm transition hover:bg-canvas">
+                <x-icon name="arrow-left" class="h-4 w-4" />
+                Kembali ke Daftar
+            </a>
         </div>
     </div>
 </x-app-layout>

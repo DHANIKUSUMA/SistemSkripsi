@@ -1,108 +1,105 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Kapasitas Dosen Pembimbing
-        </h2>
+        <div>
+            <h1 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">Kapasitas Dosen Pembimbing</h1>
+            <p class="mt-1 text-sm text-muted">Atur kuota dan ketersediaan dosen pembimbing skripsi.</p>
+        </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
-            @if (session('success'))
-                <div class="rounded-md bg-green-50 p-4 text-sm text-green-700">
-                    {{ session('success') }}
-                </div>
-            @endif
+    <div class="space-y-6">
+        @if (session('success'))
+            <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert>
+        @endif
 
-            @if ($errors->any())
-                <div class="rounded-md bg-red-50 p-4 text-sm text-red-700">
-                    @foreach ($errors->all() as $error)
-                        <p>{{ $error }}</p>
-                    @endforeach
-                </div>
-            @endif
+        @if ($errors->any())
+            <x-ui.alert tone="danger">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </x-ui.alert>
+        @endif
 
-            <section class="overflow-hidden rounded-lg bg-white shadow-sm">
-                <div class="p-6">
-                    <p class="text-sm text-gray-600">
-                        Atur kuota dan ketersediaan setiap dosen. Dosen yang tersedia dan masih memiliki kuota akan ditampilkan kepada mahasiswa.
-                    </p>
-                </div>
+        <x-ui.card :padding="false">
+            <div class="p-6">
+                <p class="text-sm text-muted">
+                    Atur kuota dan ketersediaan setiap dosen. Dosen yang tersedia dan masih memiliki kuota akan ditampilkan kepada mahasiswa.
+                </p>
+            </div>
 
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
+            <div class="overflow-x-auto">
+                <table class="sisri-table">
+                    <thead>
+                        <tr>
+                            <th>Dosen</th>
+                            <th>Bimbingan aktif</th>
+                            <th>Kuota maksimal</th>
+                            <th>Ketersediaan</th>
+                            <th class="text-right">Simpan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($data as $item)
+                            @php
+                                $kapasitas = $item['kapasitas'];
+                                $kuotaMaksimal = old('kuota_maksimal', $kapasitas?->kuota_maksimal ?? 1);
+                                $isAvailable = old('is_available', $kapasitas?->is_available ?? true);
+                            @endphp
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Dosen</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Bimbingan aktif</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Kuota maksimal</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Ketersediaan</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Simpan</th>
+                                <td>
+                                    <div class="font-semibold text-ink">{{ $item['dosen']->user->name }}</div>
+                                    <div class="text-xs text-muted">{{ $item['dosen']->user->email }}</div>
+                                    <div class="text-xs text-muted">NIDN: {{ $item['dosen']->nidn }}</div>
+                                </td>
+                                <td>
+                                    <span class="inline-flex min-w-8 items-center justify-center rounded-lg bg-brand-50 px-2.5 py-1 text-sm font-bold text-brand-700">{{ $item['jumlah_bimbingan'] }}</span>
+                                </td>
+                                <td>
+                                    <form
+                                        id="capacity-{{ $item['dosen']->id }}"
+                                        method="POST"
+                                        action="{{ route('korprodi.kapasitas-pembimbing.update', $item['dosen']->id) }}"
+                                    >
+                                        @csrf
+                                        @method('PUT')
+                                        <input
+                                            type="number"
+                                            name="kuota_maksimal"
+                                            min="1"
+                                            value="{{ $kuotaMaksimal }}"
+                                            required
+                                            class="sisri-input w-28 py-2"
+                                        >
+                                    </form>
+                                </td>
+                                <td>
+                                    <select
+                                        name="is_available"
+                                        form="capacity-{{ $item['dosen']->id }}"
+                                        class="sisri-select w-40 py-2"
+                                    >
+                                        <option value="1" @selected((string) $isAvailable === '1')>Tersedia</option>
+                                        <option value="0" @selected((string) $isAvailable === '0')>Tidak tersedia</option>
+                                    </select>
+                                </td>
+                                <td class="text-right">
+                                    <x-primary-button form="capacity-{{ $item['dosen']->id }}" class="px-3 py-2 text-xs">
+                                        Simpan
+                                    </x-primary-button>
+                                    <p class="mt-1 text-xs text-muted">
+                                        Sisa kuota: {{ $item['sisa_kuota'] }}
+                                    </p>
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200 bg-white">
-                            @forelse ($data as $item)
-                                @php
-                                    $kapasitas = $item['kapasitas'];
-                                    $kuotaMaksimal = old('kuota_maksimal', $kapasitas?->kuota_maksimal ?? 1);
-                                    $isAvailable = old('is_available', $kapasitas?->is_available ?? true);
-                                @endphp
-                                <tr>
-                                    <td class="px-6 py-4 text-sm text-gray-900">
-                                        <div class="font-medium">{{ $item['dosen']->user->name }}</div>
-                                        <div class="text-gray-500">{{ $item['dosen']->user->email }}</div>
-                                        <div class="text-gray-500">NIDN: {{ $item['dosen']->nidn }}</div>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-gray-600">
-                                        {{ $item['jumlah_bimbingan'] }}
-                                    </td>
-                                    <td class="px-6 py-4 text-sm">
-                                        <form
-                                            id="capacity-{{ $item['dosen']->id }}"
-                                            method="POST"
-                                            action="{{ route('korprodi.kapasitas-pembimbing.update', $item['dosen']->id) }}"
-                                        >
-                                            @csrf
-                                            @method('PUT')
-                                            <input
-                                                type="number"
-                                                name="kuota_maksimal"
-                                                min="1"
-                                                value="{{ $kuotaMaksimal }}"
-                                                required
-                                                class="block w-28 rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                                            >
-                                        </form>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm">
-                                        <select
-                                            name="is_available"
-                                            form="capacity-{{ $item['dosen']->id }}"
-                                            class="rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                                        >
-                                            <option value="1" @selected((string) $isAvailable === '1')>Tersedia</option>
-                                            <option value="0" @selected((string) $isAvailable === '0')>Tidak tersedia</option>
-                                        </select>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm">
-                                        <x-primary-button form="capacity-{{ $item['dosen']->id }}">
-                                            Simpan
-                                        </x-primary-button>
-                                        <p class="mt-1 text-xs text-gray-500">
-                                            Sisa kuota: {{ $item['sisa_kuota'] }}
-                                        </p>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="px-6 py-6 text-sm text-gray-600">
-                                        Belum ada data dosen.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        </div>
+                        @empty
+                            <tr>
+                                <td colspan="5">
+                                    <x-ui.empty-state icon="users" title="Belum ada data dosen" message="Belum ada data dosen." />
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </x-ui.card>
     </div>
 </x-app-layout>

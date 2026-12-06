@@ -1,32 +1,29 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Ubah Akun Pengguna
-        </h2>
+        <div>
+            <h1 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">Ubah Akun Pengguna</h1>
+            <p class="mt-1 text-sm text-muted">Perbarui data akun dan hak akses pengguna.</p>
+        </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
-            <div class="rounded-lg bg-white p-6 shadow-sm">
-                <form method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-6">
-                    @csrf
-                    @method('PUT')
+    <div class="mx-auto max-w-4xl">
+        <x-ui.card>
+            <form method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-6">
+                @csrf
+                @method('PUT')
 
-                    @include('admin.users.partials.form-fields', ['user' => $user])
+                @include('admin.users.partials.form-fields', ['user' => $user])
 
-                    <div class="flex items-center gap-3">
-                        <x-primary-button>
-                            Simpan Perubahan
-                        </x-primary-button>
-                        <a
-                            href="{{ route('admin.users.index') }}"
-                            class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 hover:bg-gray-50"
-                        >
-                            Kembali
-                        </a>
-                    </div>
-                </form>
-            </div>
-        </div>
+                <div class="flex flex-wrap items-center gap-3 border-t border-line pt-6">
+                    <x-primary-button>
+                        <x-icon name="check" class="h-4 w-4" />
+                        Simpan Perubahan
+                    </x-primary-button>
+                    <a href="{{ route('admin.users.index') }}" class="inline-flex items-center rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink shadow-sm transition hover:bg-canvas">
+                        Kembali
+                    </a>
+                </div>
+            </form>
+        </x-ui.card>
     </div>
 </x-app-layout>

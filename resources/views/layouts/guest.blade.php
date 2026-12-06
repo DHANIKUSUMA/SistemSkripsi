@@ -6,7 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="theme-color" content="#0B2340">
 
-        <title>{{ $title ?? 'Masuk · SISRI' }}</title>
+        <title>{{ $title ?? 'Masuk · SIPROGRES' }}</title>
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -21,15 +21,13 @@
             <aside class="relative hidden overflow-hidden bg-gradient-to-br from-navy-900 via-navy to-navy-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
                 <div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-500/30 blur-3xl"></div>
                 <div class="pointer-events-none absolute -bottom-28 -left-16 h-80 w-80 rounded-full bg-accent-500/20 blur-3xl"></div>
-                <div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: linear-gradient(to right, white 1px, transparent 1px), linear-gradient(to bottom, white 1px, transparent 1px); background-size: 44px 44px;"></div>
-
                 <div class="relative flex items-center gap-3">
                     <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15 backdrop-blur">
                         <x-icon name="graduation-cap" class="h-6 w-6 text-white" stroke-width="1.7" />
                     </span>
                     <div class="leading-tight">
-                        <p class="text-base font-extrabold tracking-[0.14em]">SISRI</p>
-                        <p class="text-[11px] font-medium text-brand-200/70">Sistem Informasi Skripsi</p>
+                        <p class="text-base font-extrabold tracking-[0.14em]">SIPROGRES</p>
+                        <p class="text-[11px] font-medium text-brand-200/70">Sistem Pemantauan Progres Skripsi</p>
                     </div>
                 </div>
 
@@ -77,8 +75,8 @@
                             <x-icon name="graduation-cap" class="h-6 w-6" stroke-width="1.7" />
                         </span>
                         <div class="leading-tight">
-                            <p class="text-sm font-extrabold tracking-[0.14em] text-navy">SISRI</p>
-                            <p class="text-[11px] font-medium text-muted">Sistem Informasi Skripsi</p>
+                            <p class="text-sm font-extrabold tracking-[0.14em] text-navy">SIPROGRES</p>
+                            <p class="text-[11px] font-medium text-muted">Sistem Pemantauan Progres Skripsi</p>
                         </div>
                     </div>
 

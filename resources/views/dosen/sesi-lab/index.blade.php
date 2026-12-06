@@ -1,124 +1,97 @@
-<x-app-layout>
+﻿<x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Verifikasi Sesi Laboratorium Mahasiswa
-        </h2>
+        <div>
+            <h1 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">Verifikasi Sesi Laboratorium Mahasiswa</h1>
+            <p class="mt-1 text-sm text-muted">Pantau sesi laboratorium dan log progres yang diajukan oleh mahasiswa bimbingan Anda.</p>
+        </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
-            @if (session('success'))
-                <div class="rounded-md bg-green-50 p-4 text-sm text-green-700">
-                    {{ session('success') }}
-                </div>
-            @endif
+    <div class="space-y-6">
+        @if (session('success'))
+            <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert>
+        @endif
 
-            @if ($errors->any())
-                <div class="rounded-md bg-red-50 p-4 text-sm text-red-700">
-                    @foreach ($errors->all() as $error)
-                        <p>{{ $error }}</p>
-                    @endforeach
-                </div>
-            @endif
+        @if ($errors->any())
+            <x-ui.alert tone="danger">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </x-ui.alert>
+        @endif
 
-            <section class="overflow-hidden rounded-lg bg-white shadow-sm">
-                <div class="p-6">
-                    <h3 class="text-lg font-semibold text-gray-900">
-                        Daftar Sesi & Log Progres Laboratorium
-                    </h3>
-                </div>
-
-                @if ($sesiList->isEmpty())
-                    <p class="px-6 pb-6 text-sm text-gray-600">
-                        Belum ada sesi laboratorium yang diajukan untuk verifikasi Anda.
-                    </p>
-                @else
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
+        <x-ui.card title="Daftar Sesi &amp; Log Progres Laboratorium" icon="flask">
+            @if ($sesiList->isEmpty())
+                <p class="text-sm text-muted">Belum ada sesi laboratorium yang diajukan untuk verifikasi Anda.</p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="sisri-table min-w-[42rem]">
+                        <thead>
+                            <tr>
+                                <th>Tanggal &amp; Waktu</th>
+                                <th>Mahasiswa</th>
+                                <th>Log Progres &amp; File</th>
+                                <th>Verifikasi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($sesiList as $sesi)
                                 <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Tanggal & Waktu</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Mahasiswa</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Log Progres & File</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Verifikasi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200 bg-white">
-                                @foreach ($sesiList as $sesi)
-                                    <tr>
-                                        <td class="px-6 py-4 align-top text-sm text-gray-900 whitespace-nowrap">
-                                            <div class="font-medium">{{ $sesi->tanggal_sesi?->format('d/m/Y') ?? '-' }}</div>
-                                            <div class="text-xs text-gray-500">
-                                                {{ substr((string) $sesi->waktu_mulai, 0, 5) }} - {{ substr((string) $sesi->waktu_selesai, 0, 5) }}
+                                    <td class="whitespace-nowrap align-top">
+                                        <div class="font-semibold text-ink">{{ $sesi->tanggal_sesi?->format('d/m/Y') ?? '-' }}</div>
+                                        <div class="text-sm text-muted">
+                                            {{ substr((string) $sesi->waktu_mulai, 0, 5) }} - {{ substr((string) $sesi->waktu_selesai, 0, 5) }}
+                                        </div>
+                                        @if ($sesi->ruang_lab)
+                                            <div class="text-sm text-muted">{{ $sesi->ruang_lab }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="align-top">
+                                        <div class="font-semibold text-ink">{{ $sesi->mahasiswa->user->name }}</div>
+                                        <div class="text-sm text-muted">{{ $sesi->mahasiswa->nim }}</div>
+                                        <div class="text-sm text-muted">{{ $sesi->pembimbingSkripsi?->posisiLabel() ?? 'Pembimbing' }}</div>
+                                    </td>
+                                    <td class="align-top">
+                                        <div class="text-sm text-ink">{{ $sesi->deskripsi_progres }}</div>
+                                        @if ($sesi->path_file)
+                                            <div class="mt-2">
+                                                <a href="{{ route('sesi-lab.download', $sesi) }}" class="text-sm font-medium text-brand-600 transition hover:text-brand-700">
+                                                    Unduh Log: {{ $sesi->nama_file_asli }}
+                                                </a>
                                             </div>
-                                            @if ($sesi->ruang_lab)
-                                                <div class="text-xs text-gray-500">{{ $sesi->ruang_lab }}</div>
-                                            @endif
-                                        </td>
-                                        <td class="px-6 py-4 align-top text-sm text-gray-900">
-                                            <div class="font-medium">{{ $sesi->mahasiswa->user->name }}</div>
-                                            <div class="text-xs text-gray-500">{{ $sesi->mahasiswa->nim }}</div>
-                                            <div class="text-xs text-gray-500">{{ $sesi->pembimbingSkripsi?->posisiLabel() ?? 'Pembimbing' }}</div>
-                                        </td>
-                                        <td class="px-6 py-4 align-top text-sm text-gray-700">
-                                            <div>{{ $sesi->deskripsi_progres }}</div>
-                                            @if ($sesi->path_file)
-                                                <div class="mt-2">
-                                                    <a
-                                                        href="{{ route('sesi-lab.download', $sesi) }}"
-                                                        class="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                                    >
-                                                        Unduh Log: {{ $sesi->nama_file_asli }}
-                                                    </a>
-                                                </div>
-                                            @endif
-                                        </td>
-                                        <td class="px-6 py-4 align-top text-sm text-gray-700">
-                                            <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $sesi->statusBadgeClasses() }}">
-                                                {{ $sesi->statusLabel() }}
-                                            </span>
+                                        @endif
+                                    </td>
+                                    <td class="align-top">
+                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $sesi->statusBadgeClasses() }}">
+                                            {{ $sesi->statusLabel() }}
+                                        </span>
 
-                                            @if ($sesi->catatan_verifikasi)
-                                                <div class="mt-1 text-xs text-gray-600">
-                                                    Catatan: {{ $sesi->catatan_verifikasi }}
-                                                </div>
-                                            @endif
+                                        @if ($sesi->catatan_verifikasi)
+                                            <div class="mt-1 text-sm text-muted">
+                                                Catatan: {{ $sesi->catatan_verifikasi }}
+                                            </div>
+                                        @endif
 
-                                            @if ($sesi->status === \App\Models\SesiLab::STATUS_PENDING)
-                                                <form
-                                                    method="POST"
-                                                    action="{{ route('dosen.sesi-lab.verify', $sesi) }}"
-                                                    class="mt-3 space-y-2"
-                                                >
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <select
-                                                        name="keputusan"
-                                                        class="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                                                    >
-                                                        <option value="{{ \App\Models\SesiLab::STATUS_VERIFIED }}">Terverifikasi</option>
-                                                        <option value="{{ \App\Models\SesiLab::STATUS_REJECTED }}">Tolak</option>
-                                                    </select>
-                                                    <textarea
-                                                        name="catatan_verifikasi"
-                                                        rows="2"
-                                                        maxlength="2000"
-                                                        placeholder="Catatan verifikasi (wajib diisi jika menolak)"
-                                                        class="block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                                                    ></textarea>
-                                                    <x-primary-button>
-                                                        Simpan Verifikasi
-                                                    </x-primary-button>
-                                                </form>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @endif
-            </section>
-        </div>
+                                        @if ($sesi->status === \App\Models\SesiLab::STATUS_PENDING)
+                                            <form method="POST" action="{{ route('dosen.sesi-lab.verify', $sesi) }}" class="mt-3 space-y-2">
+                                                @csrf
+                                                @method('PATCH')
+                                                <select name="keputusan" class="sisri-select">
+                                                    <option value="{{ \App\Models\SesiLab::STATUS_VERIFIED }}">Terverifikasi</option>
+                                                    <option value="{{ \App\Models\SesiLab::STATUS_REJECTED }}">Tolak</option>
+                                                </select>
+                                                <textarea name="catatan_verifikasi" rows="2" maxlength="2000" placeholder="Catatan verifikasi (wajib diisi jika menolak)" class="sisri-textarea"></textarea>
+                                                <x-primary-button>
+                                                    Simpan Verifikasi
+                                                </x-primary-button>
+                                            </form>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </x-ui.card>
     </div>
 </x-app-layout>

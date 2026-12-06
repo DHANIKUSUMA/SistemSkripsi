@@ -2,7 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Dosen;
+use App\Models\DrafRevisi;
 use App\Models\Mahasiswa;
+use App\Models\PembimbingSkripsi;
+use App\Models\SesiLab;
+use App\Models\SiakadSyncLog;
+use App\Models\User;
+use App\Services\Skripsi\InactivityThresholdService;
 use App\Services\Skripsi\SkripsiProgressService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -10,8 +17,11 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, SkripsiProgressService $progressService): View
-    {
+    public function index(
+        Request $request,
+        SkripsiProgressService $progressService,
+        InactivityThresholdService $thresholds
+    ): View {
         $user = $request->user();
 
         if (! $user->is_active) {
@@ -34,7 +44,18 @@ class DashboardController extends Controller
         ];
 
         if ($user->role === 'mahasiswa') {
-            $viewData['progress'] = $progressService->calculateForMahasiswa($user->mahasiswa);
+            $mahasiswa = $user->mahasiswa;
+
+            $viewData['progress'] = $progressService->calculateForMahasiswa($mahasiswa);
+            $viewData['pembimbingList'] = $mahasiswa
+                ? $mahasiswa->pembimbingSkripsi()->with('dosen.user')->get()
+                : collect();
+            $viewData['bimbinganCount'] = $mahasiswa ? $mahasiswa->bimbingan()->count() : 0;
+            $viewData['verifiedLabSessions'] = $mahasiswa
+                ? $mahasiswa->sesiLab()->where('status', SesiLab::STATUS_VERIFIED)->count()
+                : 0;
+            $viewData['minLabSessions'] = (int) config('skripsi.lab_sessions.min_verified_sessions', 5);
+            $viewData['recentNotifications'] = $user->notifications()->latest()->limit(4)->get();
         } elseif ($user->role === 'dosen') {
             $bimbinganList = $user->dosen
                 ? $user->dosen->mahasiswaBimbingan()
@@ -42,10 +63,26 @@ class DashboardController extends Controller
                     ->get()
                 : collect();
 
+            $isAktif = fn (PembimbingSkripsi $item): bool => in_array(
+                $item->mahasiswa?->status_keaktifan,
+                [null, Mahasiswa::KEAKTIFAN_AKTIF],
+                true
+            );
+
             $viewData['bimbinganList'] = $bimbinganList;
+            $viewData['totalBimbingan'] = $bimbinganList->count();
+            $viewData['aktifCount'] = $bimbinganList->filter($isAktif)->count();
             $viewData['pasifCount'] = $bimbinganList
                 ->filter(fn ($item): bool => $item->mahasiswa?->status_keaktifan === Mahasiswa::KEAKTIFAN_PASIF)
                 ->count();
+            $viewData['peringatanCount'] = $bimbinganList
+                ->filter(fn ($item): bool => $item->mahasiswa?->status_keaktifan === Mahasiswa::KEAKTIFAN_PERINGATAN)
+                ->count();
+            $viewData['pendingDrafCount'] = DrafRevisi::query()
+                ->whereIn('mahasiswa_id', $bimbinganList->pluck('mahasiswa_id'))
+                ->where('status', DrafRevisi::STATUS_SUBMITTED)
+                ->count();
+            $viewData['recentNotifications'] = $user->notifications()->latest()->limit(4)->get();
         } elseif ($user->role === 'korprodi') {
             $statusFilter = (string) $request->query('status', '');
             $validStatuses = [
@@ -118,6 +155,22 @@ class DashboardController extends Controller
             $viewData['mahasiswaList'] = $mahasiswaList;
             $viewData['statusFilter'] = $statusFilter;
             $viewData['search'] = $search;
+            $viewData['recentNotifications'] = $user->notifications()->latest()->limit(4)->get();
+        } elseif ($user->role === 'admin') {
+            $viewData['stats'] = [
+                'mahasiswa' => Mahasiswa::count(),
+                'dosen' => Dosen::count(),
+                'users' => User::count(),
+                'akun_aktif' => User::where('is_active', true)->count(),
+                'akun_nonaktif' => User::where('is_active', false)->count(),
+            ];
+            $viewData['thresholds'] = $thresholds->current();
+            $viewData['recentLogs'] = SiakadSyncLog::query()
+                ->latest('occurred_at')
+                ->limit(6)
+                ->get();
+            $viewData['lastSync'] = SiakadSyncLog::query()->latest('occurred_at')->first();
+            $viewData['recentNotifications'] = $user->notifications()->latest()->limit(4)->get();
         }
 
         return view($dashboards[$user->role], $viewData);

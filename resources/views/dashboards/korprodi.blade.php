@@ -1,163 +1,167 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Dashboard Korprodi
-        </h2>
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">Dashboard Korprodi</h1>
+                <p class="mt-1 text-sm text-muted">
+                    Pantau progres skripsi dan keaktifan mahasiswa{{ $user->program_studi ? ' Program Studi '.$user->program_studi : '' }}.
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('korprodi.kapasitas-pembimbing.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">
+                    <x-icon name="settings-2" class="h-4 w-4" />
+                    Atur Kapasitas
+                </a>
+                <a href="{{ route('korprodi.rekap-sesi-lab.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm transition hover:bg-canvas">
+                    <x-icon name="clipboard-list" class="h-4 w-4" />
+                    Rekap Sesi Lab
+                </a>
+            </div>
+        </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
-            <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-                <h3 class="text-lg font-bold">
-                    Selamat datang, {{ $user->name }}
-                </h3>
+    <div class="space-y-6">
+        <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-navy-900 via-navy to-brand-900 p-6 text-white shadow-card sm:p-8">
+            <div class="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand-500/30 blur-3xl"></div>
+            <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <p class="text-xs font-medium uppercase tracking-[0.18em] text-brand-200/70">Selamat datang</p>
+                    <h2 class="mt-1.5 text-2xl font-bold text-white">{{ $user->name }}</h2>
+                    <p class="mt-1 text-sm text-brand-100/70">Koordinator Program Studi{{ $user->program_studi ? ' — '.$user->program_studi : '' }}</p>
+                </div>
+                <span class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/15">
+                    <x-icon name="shield-check" class="h-4 w-4 text-accent-400" />
+                    Monitoring Akademik
+                </span>
+            </div>
+        </section>
 
-                <p class="mt-2 text-gray-600">
-                    Anda login sebagai Koordinator Program Studi
-                    {{ $user->program_studi ? "({$user->program_studi})" : '' }}.
-                </p>
+        <x-ui.card title="Pemantauan Status Keaktifan Mahasiswa" subtitle="Ringkasan dan daftar mahasiswa pada program studi Anda" icon="activity">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div class="flex items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+                        <x-icon name="activity" class="h-5 w-5" />
+                    </span>
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">Aktif</p>
+                        <p class="text-2xl font-bold leading-tight text-emerald-900">{{ $keaktifanSummary['aktif'] }}</p>
+                    </div>
+                </div>
 
-                <p class="mt-4">
-                    Pantau progres skripsi dan keaktifan mahasiswa.
-                </p>
+                <div class="flex items-center gap-3 rounded-xl border border-amber-100 bg-amber-50/70 p-4">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+                        <x-icon name="alert-triangle" class="h-5 w-5" />
+                    </span>
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Peringatan</p>
+                        <p class="text-2xl font-bold leading-tight text-amber-900">{{ $keaktifanSummary['peringatan'] }}</p>
+                    </div>
+                </div>
 
-                <div class="mt-6 flex flex-wrap gap-3">
-                    <a
-                        href="{{ route('korprodi.kapasitas-pembimbing.index') }}"
-                        class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-                    >
-                        Atur Kapasitas Dosen
-                    </a>
-
-                    <a
-                        href="{{ route('korprodi.rekap-sesi-lab.index') }}"
-                        class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                    >
-                        Rekap Sesi Laboratorium
-                    </a>
+                <div class="flex items-center gap-3 rounded-xl border border-red-100 bg-red-50/70 p-4">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-red-100 text-red-600">
+                        <x-icon name="user-x" class="h-5 w-5" />
+                    </span>
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-red-700">Pasif</p>
+                        <p class="text-2xl font-bold leading-tight text-red-900">{{ $keaktifanSummary['pasif'] }}</p>
+                    </div>
                 </div>
             </div>
 
-            <section class="rounded-lg bg-white p-6 shadow-sm">
-                <h3 class="text-lg font-semibold text-gray-900">
-                    Pemantauan Status Keaktifan Mahasiswa
-                </h3>
+            @if ($keaktifanSummary['pasif'] > 0)
+                <x-ui.alert tone="danger" title="Peringatan Intervensi Akademik" class="mt-5">
+                    Terdapat {{ $keaktifanSummary['pasif'] }} mahasiswa berstatus Pasif yang memerlukan perhatian dan intervensi akademik.
+                </x-ui.alert>
+            @endif
 
-                @if ($keaktifanSummary['pasif'] > 0)
-                    <div class="mt-4 rounded-md border border-red-300 bg-red-50 p-4 text-sm font-medium text-red-900" role="alert">
-                        Peringatan Intervensi Akademik: terdapat {{ $keaktifanSummary['pasif'] }} mahasiswa berstatus Pasif yang memerlukan perhatian dan intervensi akademik.
-                    </div>
-                @endif
+            <form method="GET" action="{{ route('dashboard') }}" class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-[1fr_16rem_auto]">
+                <div>
+                    <x-input-label for="search" value="Cari mahasiswa (nama atau NIM)" />
+                    <x-text-input
+                        id="search"
+                        name="search"
+                        type="search"
+                        class="mt-1 block w-full"
+                        :value="$search"
+                        placeholder="Ketik nama atau NIM…"
+                    />
+                </div>
 
-                <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div class="rounded-md border border-green-200 bg-green-50 p-4">
-                        <dt class="text-xs font-medium uppercase text-green-700">Aktif</dt>
-                        <dd class="mt-1 text-2xl font-bold text-green-900">{{ $keaktifanSummary['aktif'] }}</dd>
-                    </div>
-                    <div class="rounded-md border border-yellow-300 bg-yellow-50 p-4">
-                        <dt class="text-xs font-medium uppercase text-yellow-800">Peringatan</dt>
-                        <dd class="mt-1 text-2xl font-bold text-yellow-900">{{ $keaktifanSummary['peringatan'] }}</dd>
-                    </div>
-                    <div class="rounded-md border border-red-300 bg-red-50 p-4">
-                        <dt class="text-xs font-medium uppercase text-red-800">Pasif</dt>
-                        <dd class="mt-1 text-2xl font-bold text-red-900">{{ $keaktifanSummary['pasif'] }}</dd>
-                    </div>
-                </dl>
+                <div>
+                    <x-input-label for="status" value="Filter status keaktifan" />
+                    <select id="status" name="status" class="sisri-select mt-1">
+                        <option value="" @selected($statusFilter === '')>Semua status</option>
+                        <option value="aktif" @selected($statusFilter === 'aktif')>Aktif</option>
+                        <option value="peringatan" @selected($statusFilter === 'peringatan')>Peringatan</option>
+                        <option value="pasif" @selected($statusFilter === 'pasif')>Pasif</option>
+                    </select>
+                </div>
 
-                <form method="GET" action="{{ route('dashboard') }}" class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-[1fr_16rem_auto]">
-                    <div>
-                        <x-input-label for="search" value="Cari mahasiswa (nama atau NIM)" />
-                        <x-text-input
-                            id="search"
-                            name="search"
-                            type="search"
-                            class="mt-1 block w-full"
-                            :value="$search"
-                        />
-                    </div>
+                <div class="flex items-end gap-2">
+                    <x-primary-button>Filter</x-primary-button>
+                    @if ($search !== '' || $statusFilter !== '')
+                        <a href="{{ route('dashboard') }}" class="inline-flex items-center rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink shadow-sm transition hover:bg-canvas">
+                            Reset
+                        </a>
+                    @endif
+                </div>
+            </form>
 
-                    <div>
-                        <x-input-label for="status" value="Filter status keaktifan" />
-                        <select
-                            id="status"
-                            name="status"
-                            class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        >
-                            <option value="" @selected($statusFilter === '')>Semua status</option>
-                            <option value="aktif" @selected($statusFilter === 'aktif')>Aktif</option>
-                            <option value="peringatan" @selected($statusFilter === 'peringatan')>Peringatan</option>
-                            <option value="pasif" @selected($statusFilter === 'pasif')>Pasif</option>
-                        </select>
-                    </div>
-
-                    <div class="flex items-end gap-2">
-                        <x-primary-button>Filter</x-primary-button>
-                        @if ($search !== '' || $statusFilter !== '')
-                            <a
-                                href="{{ route('dashboard') }}"
-                                class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 hover:bg-gray-50"
-                            >
-                                Reset
-                            </a>
-                        @endif
-                    </div>
-                </form>
-
-                @if ($mahasiswaList->isNotEmpty())
-                    <div class="mt-6 overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th class="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Mahasiswa</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Fase Aktif</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Aktivitas Terakhir</th>
-                                    <th class="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Status Keaktifan</th>
+            @if ($mahasiswaList->isNotEmpty())
+                <div class="mt-6 overflow-x-auto rounded-xl border border-line">
+                    <table class="sisri-table">
+                        <thead>
+                            <tr>
+                                <th>Mahasiswa</th>
+                                <th>Fase Aktif</th>
+                                <th>Aktivitas Terakhir</th>
+                                <th>Status Keaktifan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($mahasiswaList as $mhs)
+                                @php
+                                    $isPassive = $mhs->status_keaktifan === \App\Models\Mahasiswa::KEAKTIFAN_PASIF;
+                                    $tone = match ($mhs->status_keaktifan) {
+                                        'peringatan' => 'warning',
+                                        'pasif' => 'danger',
+                                        default => 'success',
+                                    };
+                                @endphp
+                                <tr @class(['bg-red-50/40' => $isPassive])>
+                                    <td>
+                                        <div class="font-semibold text-ink">{{ $mhs->user?->name ?? 'Nama tidak tersedia' }}</div>
+                                        <div class="text-xs text-muted">{{ $mhs->nim ?? '-' }}</div>
+                                    </td>
+                                    <td class="text-muted">{{ $mhs->dashboard_active_phase }}</td>
+                                    <td class="text-muted">{{ $mhs->aktivitas_terakhir_at?->format('d/m/Y H:i') ?? 'Belum tercatat' }}</td>
+                                    <td>
+                                        <x-ui.badge :tone="$tone" dot>{{ $mhs->statusKeaktifanLabel() }}</x-ui.badge>
+                                        @if ($mhs->hari_inaktif !== null)
+                                            <span @class([
+                                                'ml-1 text-xs font-semibold',
+                                                'text-red-700' => $isPassive,
+                                                'text-muted' => ! $isPassive,
+                                            ])>({{ $mhs->hari_inaktif }} hari inaktif)</span>
+                                        @endif
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200 bg-white">
-                                @foreach ($mahasiswaList as $mhs)
-                                    @php
-                                        $isPassive = $mhs->status_keaktifan === \App\Models\Mahasiswa::KEAKTIFAN_PASIF;
-                                    @endphp
-                                    <tr @class(['bg-red-50' => $isPassive])>
-                                        <td class="px-4 py-3 text-sm text-gray-900">
-                                            <div class="font-medium">{{ $mhs->user?->name ?? 'Nama tidak tersedia' }}</div>
-                                            <div class="text-xs text-gray-500">{{ $mhs->nim ?? '-' }}</div>
-                                        </td>
-                                        <td class="px-4 py-3 text-sm text-gray-700">
-                                            {{ $mhs->dashboard_active_phase }}
-                                        </td>
-                                        <td class="px-4 py-3 text-sm text-gray-600">
-                                            {{ $mhs->aktivitas_terakhir_at?->format('d/m/Y H:i') ?? 'Belum tercatat' }}
-                                        </td>
-                                        <td class="px-4 py-3 text-sm">
-                                            <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $mhs->statusKeaktifanBadgeClasses() }}">
-                                                {{ $mhs->statusKeaktifanLabel() }}
-                                            </span>
-                                            @if ($mhs->hari_inaktif !== null)
-                                                <span @class([
-                                                    'ml-1 text-xs font-semibold',
-                                                    'text-red-800' => $isPassive,
-                                                    'text-gray-500' => ! $isPassive,
-                                                ])>
-                                                    ({{ $mhs->hari_inaktif }} hari inaktif)
-                                                </span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="mt-4">
-                        {{ $mahasiswaList->links() }}
-                    </div>
-                @else
-                    <p class="mt-6 rounded-md bg-gray-50 p-4 text-sm text-gray-600">
-                        Tidak ada mahasiswa yang cocok dengan pencarian atau filter pada program studi Anda.
-                    </p>
-                @endif
-            </section>
-        </div>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-4">
+                    {{ $mahasiswaList->links() }}
+                </div>
+            @else
+                <x-ui.empty-state
+                    icon="search-x"
+                    title="Tidak ada mahasiswa yang cocok"
+                    message="Tidak ada mahasiswa yang cocok dengan pencarian atau filter pada program studi Anda."
+                    class="mt-6"
+                />
+            @endif
+        </x-ui.card>
     </div>
 </x-app-layout>

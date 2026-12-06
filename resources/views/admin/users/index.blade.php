@@ -1,187 +1,149 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Manajemen Akun Pengguna
-            </h2>
-
-            <a
-                href="{{ route('admin.users.create') }}"
-                class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-                Tambah Akun
-            </a>
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">Manajemen Akun Pengguna</h1>
+                <p class="mt-1 text-sm text-muted">Kelola akun, hak akses, dan status aktivasi pengguna sistem.</p>
+            </div>
         </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
-            @if (session('success'))
-                <div class="rounded-md bg-green-50 p-4 text-sm text-green-700">
-                    {{ session('success') }}
+    <div class="space-y-6">
+        @if (session('success'))
+            <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert>
+        @endif
+
+        @if ($errors->any())
+            <x-ui.alert tone="danger">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </x-ui.alert>
+        @endif
+
+        <x-ui.card>
+            <form method="GET" action="{{ route('admin.users.index') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <x-input-label for="search" value="Cari Nama / Email / NIM / NIDN" />
+                    <x-text-input
+                        id="search"
+                        name="search"
+                        type="text"
+                        class="mt-1 block w-full"
+                        :value="$search"
+                        placeholder="Kata kunci..."
+                    />
                 </div>
-            @endif
 
-            @if ($errors->any())
-                <div class="rounded-md bg-red-50 p-4 text-sm text-red-700">
-                    @foreach ($errors->all() as $error)
-                        <p>{{ $error }}</p>
-                    @endforeach
+                <div>
+                    <x-input-label for="role" value="Filter Role" />
+                    <select id="role" name="role" class="sisri-select mt-1">
+                        <option value="">Semua Role</option>
+                        @foreach ($roles as $roleOption)
+                            <option value="{{ $roleOption }}" @selected($roleFilter === $roleOption)>
+                                {{ ucfirst($roleOption) }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
-            @endif
 
-            <section class="rounded-lg bg-white p-6 shadow-sm">
-                <form method="GET" action="{{ route('admin.users.index') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-4">
-                    <div>
-                        <x-input-label for="search" value="Cari Nama / Email / NIM / NIDN" />
-                        <x-text-input
-                            id="search"
-                            name="search"
-                            type="text"
-                            class="mt-1 block w-full"
-                            :value="$search"
-                            placeholder="Kata kunci..."
-                        />
-                    </div>
+                <div>
+                    <x-input-label for="status" value="Filter Status" />
+                    <select id="status" name="status" class="sisri-select mt-1">
+                        <option value="">Semua Status</option>
+                        <option value="active" @selected($statusFilter === 'active')>Aktif</option>
+                        <option value="inactive" @selected($statusFilter === 'inactive')>Nonaktif</option>
+                    </select>
+                </div>
 
-                    <div>
-                        <x-input-label for="role" value="Filter Role" />
-                        <select
-                            id="role"
-                            name="role"
-                            class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        >
-                            <option value="">Semua Role</option>
-                            @foreach ($roles as $roleOption)
-                                <option value="{{ $roleOption }}" @selected($roleFilter === $roleOption)>
-                                    {{ ucfirst($roleOption) }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                <div class="flex items-end gap-2">
+                    <x-primary-button>Filter</x-primary-button>
+                    <a href="{{ route('admin.users.index') }}" class="inline-flex items-center rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink shadow-sm transition hover:bg-canvas">
+                        Reset
+                    </a>
+                </div>
+            </form>
+        </x-ui.card>
 
-                    <div>
-                        <x-input-label for="status" value="Filter Status" />
-                        <select
-                            id="status"
-                            name="status"
-                            class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        >
-                            <option value="">Semua Status</option>
-                            <option value="active" @selected($statusFilter === 'active')>Aktif</option>
-                            <option value="inactive" @selected($statusFilter === 'inactive')>Nonaktif</option>
-                        </select>
-                    </div>
-
-                    <div class="flex items-end gap-2">
-                        <x-primary-button>
-                            Filter
-                        </x-primary-button>
-                        <a
-                            href="{{ route('admin.users.index') }}"
-                            class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 hover:bg-gray-50"
-                        >
-                            Reset
-                        </a>
-                    </div>
-                </form>
-            </section>
-
-            <section class="overflow-hidden rounded-lg bg-white shadow-sm">
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
+        <x-ui.card :padding="false">
+            <div class="overflow-x-auto">
+                <table class="sisri-table">
+                    <thead>
+                        <tr>
+                            <th>Identitas</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Profil Terkait</th>
+                            <th class="text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($users as $account)
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Identitas</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Role</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Status</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Profil Terkait</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Aksi</th>
+                                <td>
+                                    <div class="font-semibold text-ink">{{ $account->name }}</div>
+                                    <div class="text-xs text-muted">{{ $account->email }}</div>
+                                    <div class="mt-0.5 text-[11px] {{ $account->google_id ? 'text-emerald-600' : 'text-muted' }}">
+                                        {{ $account->google_id ? 'Google OAuth terhubung' : 'Belum tertaut Google' }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <x-ui.badge tone="info">{{ ucfirst($account->role) }}</x-ui.badge>
+                                </td>
+                                <td>
+                                    @if ($account->is_active)
+                                        <x-ui.badge tone="success" dot>Aktif</x-ui.badge>
+                                    @else
+                                        <x-ui.badge tone="danger" dot>Nonaktif</x-ui.badge>
+                                    @endif
+                                </td>
+                                <td class="text-muted">
+                                    @if ($account->mahasiswa)
+                                        <div class="text-xs">NIM: <span class="font-medium text-ink">{{ $account->mahasiswa->nim ?? '-' }}</span></div>
+                                        <div class="text-xs">Prodi: {{ $account->mahasiswa->program_studi ?? '-' }}</div>
+                                        <div class="text-xs">Angkatan: {{ $account->mahasiswa->angkatan ?? '-' }} &middot; Registrasi: {{ $account->mahasiswa->status_registrasi }}</div>
+                                    @elseif ($account->dosen)
+                                        <div class="text-xs">NIDN: <span class="font-medium text-ink">{{ $account->dosen->nidn ?? '-' }}</span></div>
+                                    @else
+                                        <span class="text-xs text-muted">Akun {{ $account->role }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div class="flex flex-wrap items-center justify-end gap-2">
+                                        <a href="{{ route('admin.users.show', $account) }}" class="inline-flex items-center rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-canvas">
+                                            Detail
+                                        </a>
+                                        <a href="{{ route('admin.users.edit', $account) }}" class="inline-flex items-center rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-700">
+                                            Ubah
+                                        </a>
+                                        @if ($account->id !== auth()->id())
+                                            <form method="POST" action="{{ route('admin.users.toggle-status', $account) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition {{ $account->is_active ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700' }}">
+                                                    {{ $account->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200 bg-white">
-                            @forelse ($users as $account)
-                                <tr>
-                                    <td class="px-6 py-4 text-sm text-gray-900">
-                                        <div class="font-medium">{{ $account->name }}</div>
-                                        <div class="text-gray-500">{{ $account->email }}</div>
-                                        <div class="text-xs text-gray-400">
-                                            {{ $account->google_id ? 'Google OAuth terhubung' : 'Belum tertaut Google' }}
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-gray-700">
-                                        <span class="inline-flex rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                                            {{ ucfirst($account->role) }}
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm">
-                                        @if ($account->is_active)
-                                            <span class="inline-flex rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">
-                                                Aktif
-                                            </span>
-                                        @else
-                                            <span class="inline-flex rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
-                                                Nonaktif
-                                            </span>
-                                        @endif
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-gray-600">
-                                        @if ($account->mahasiswa)
-                                            <div>NIM: {{ $account->mahasiswa->nim ?? '-' }}</div>
-                                            <div>Prodi: {{ $account->mahasiswa->program_studi ?? '-' }}</div>
-                                            <div>Angkatan: {{ $account->mahasiswa->angkatan ?? '-' }} | Registrasi: {{ $account->mahasiswa->status_registrasi }}</div>
-                                        @elseif ($account->dosen)
-                                            <div>NIDN: {{ $account->dosen->nidn ?? '-' }}</div>
-                                        @else
-                                            <span class="text-gray-400">Akun {{ $account->role }}</span>
-                                        @endif
-                                    </td>
-                                    <td class="px-6 py-4 text-sm">
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <a
-                                                href="{{ route('admin.users.show', $account) }}"
-                                                class="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                            >
-                                                Detail
-                                            </a>
-                                            <a
-                                                href="{{ route('admin.users.edit', $account) }}"
-                                                class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
-                                            >
-                                                Ubah
-                                            </a>
-                                            @if ($account->id !== auth()->id())
-                                                <form method="POST" action="{{ route('admin.users.toggle-status', $account) }}">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <button
-                                                        type="submit"
-                                                        class="inline-flex items-center rounded-md px-3 py-1.5 text-xs font-semibold text-white {{ $account->is_active ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700' }}"
-                                                    >
-                                                        {{ $account->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                                    </button>
-                                                </form>
-                                            @endif
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="px-6 py-6 text-sm text-gray-600">
-                                        Tidak ada akun pengguna yang sesuai.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
+                        @empty
+                            <tr>
+                                <td colspan="5">
+                                    <x-ui.empty-state icon="users" title="Tidak ada akun pengguna" message="Tidak ada akun pengguna yang sesuai." />
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
 
-                @if ($users->hasPages())
-                    <div class="border-t border-gray-200 px-6 py-4">
-                        {{ $users->links() }}
-                    </div>
-                @endif
-            </section>
-        </div>
+            @if ($users->hasPages())
+                <div class="border-t border-line px-6 py-4">
+                    {{ $users->links() }}
+                </div>
+            @endif
+        </x-ui.card>
     </div>
 </x-app-layout>

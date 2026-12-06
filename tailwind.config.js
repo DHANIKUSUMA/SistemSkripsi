@@ -2,7 +2,7 @@ import defaultTheme from 'tailwindcss/defaultTheme';
 import forms from '@tailwindcss/forms';
 
 /**
- * SISRI Design System
+ * SIPROGRES Design System
  * ------------------------------------------------------------------
  * Blue technology + elegant orange accent.
  * Central place to tune the theme. Overriding `indigo` keeps legacy

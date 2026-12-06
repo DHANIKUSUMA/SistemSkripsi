@@ -37,7 +37,7 @@
                 id="role"
                 name="role"
                 x-model="role"
-                class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                class="sisri-select mt-1"
             >
                 @foreach ($roles as $roleOption)
                     <option value="{{ $roleOption }}" @selected($selectedRole === $roleOption)>
@@ -53,7 +53,7 @@
             <select
                 id="is_active"
                 name="is_active"
-                class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                class="sisri-select mt-1"
             >
                 <option value="1" @selected($selectedActive === '1')>Aktif</option>
                 <option value="0" @selected($selectedActive === '0')>Nonaktif</option>
@@ -88,8 +88,8 @@
         </div>
     </div>
 
-    <div x-show="role === 'mahasiswa'" x-cloak class="rounded-md border border-gray-200 bg-gray-50 p-4">
-        <h4 class="text-sm font-semibold text-gray-800">Profil Mahasiswa</h4>
+    <div x-show="role === 'mahasiswa'" x-cloak class="rounded-xl border border-line bg-canvas p-4">
+        <h4 class="text-sm font-semibold text-ink">Profil Mahasiswa</h4>
         <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
                 <x-input-label for="nim" value="NIM" />
@@ -143,8 +143,8 @@
         </div>
     </div>
 
-    <div x-show="role === 'dosen'" x-cloak class="rounded-md border border-gray-200 bg-gray-50 p-4">
-        <h4 class="text-sm font-semibold text-gray-800">Profil Dosen</h4>
+    <div x-show="role === 'dosen'" x-cloak class="rounded-xl border border-line bg-canvas p-4">
+        <h4 class="text-sm font-semibold text-ink">Profil Dosen</h4>
         <div class="mt-3 max-w-md">
             <x-input-label for="nidn" value="NIDN" />
             <x-text-input
@@ -158,8 +158,8 @@
         </div>
     </div>
 
-    <div x-show="role === 'korprodi'" x-cloak class="rounded-md border border-gray-200 bg-gray-50 p-4">
-        <h4 class="text-sm font-semibold text-gray-800">Program Studi yang Dikelola</h4>
+    <div x-show="role === 'korprodi'" x-cloak class="rounded-xl border border-line bg-canvas p-4">
+        <h4 class="text-sm font-semibold text-ink">Program Studi yang Dikelola</h4>
         <div class="mt-3 max-w-md">
             <x-input-label for="korprodi_program_studi" value="Program Studi" />
             <x-text-input

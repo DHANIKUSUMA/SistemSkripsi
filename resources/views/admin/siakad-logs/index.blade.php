@@ -1,178 +1,142 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Log Sinkronisasi SISRI / SIAKAD
-            </h2>
-
-            <a
-                href="{{ route('admin.siakad-sync.index') }}"
-                class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 hover:bg-gray-50"
-            >
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">Log Sinkronisasi SISRI / SIAKAD</h1>
+                <p class="mt-1 text-sm text-muted">Catatan audit read-only proses sinkronisasi data akademik.</p>
+            </div>
+            <a href="{{ route('admin.siakad-sync.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm transition hover:bg-canvas">
+                <x-icon name="refresh-cw" class="h-4 w-4" />
                 Jalankan Sinkronisasi
             </a>
         </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
-            @if ($errors->any())
-                <div class="rounded-md bg-red-50 p-4 text-sm text-red-700">
-                    @foreach ($errors->all() as $error)
-                        <p>{{ $error }}</p>
-                    @endforeach
+    <div class="space-y-6">
+        @if ($errors->any())
+            <x-ui.alert tone="danger">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </x-ui.alert>
+        @endif
+
+        <x-ui.card>
+            <p class="mb-4 text-sm text-muted">
+                Catatan audit sinkronisasi bersifat read-only. Pesan error disanitasi untuk menjaga keamanan kredensial dan privasi.
+            </p>
+
+            <form method="GET" action="{{ route('admin.siakad-logs.index') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div>
+                    <x-input-label for="source" value="Sumber" />
+                    <select id="source" name="source" class="sisri-select mt-1">
+                        <option value="">Semua Sumber</option>
+                        @foreach ($sources as $sourceOption)
+                            <option value="{{ $sourceOption }}" @selected($source === $sourceOption)>
+                                {{ strtoupper($sourceOption) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <x-input-label for="status" value="Status" />
+                    <select id="status" name="status" class="sisri-select mt-1">
+                        <option value="">Semua Status</option>
+                        <option value="success" @selected($status === 'success')>Berhasil</option>
+                        <option value="failed" @selected($status === 'failed')>Gagal</option>
+                    </select>
+                </div>
+
+                <div>
+                    <x-input-label for="date_from" value="Dari Tanggal" />
+                    <x-text-input id="date_from" name="date_from" type="date" class="mt-1 block w-full" :value="$dateFrom" />
+                </div>
+
+                <div>
+                    <x-input-label for="date_to" value="Sampai Tanggal" />
+                    <x-text-input id="date_to" name="date_to" type="date" class="mt-1 block w-full" :value="$dateTo" />
+                </div>
+
+                <div class="flex items-end gap-2">
+                    <x-primary-button>Filter</x-primary-button>
+                    <a href="{{ route('admin.siakad-logs.index') }}" class="inline-flex items-center rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink shadow-sm transition hover:bg-canvas">
+                        Reset
+                    </a>
+                </div>
+            </form>
+        </x-ui.card>
+
+        <x-ui.card :padding="false">
+            <div class="overflow-x-auto">
+                <table class="sisri-table">
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Sumber &amp; Jenis</th>
+                            <th>Status</th>
+                            <th>Ringkasan Hasil</th>
+                            <th class="text-right">Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($logs as $log)
+                            <tr>
+                                <td class="whitespace-nowrap">
+                                    {{ $log->occurred_at->format('Y-m-d H:i:s') }}
+                                </td>
+                                <td>
+                                    <div class="font-semibold text-ink">{{ $log->sourceLabel() }}</div>
+                                    <div class="text-xs text-muted">{{ $log->syncTypeLabel() }}</div>
+                                </td>
+                                <td>
+                                    @if ($log->status === 'success')
+                                        <x-ui.badge tone="success" dot>Berhasil</x-ui.badge>
+                                    @else
+                                        <x-ui.badge tone="danger" dot>Gagal</x-ui.badge>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($log->status === 'success')
+                                        <div class="text-xs text-muted">
+                                            Dibaca: <strong class="text-ink">{{ $log->processed_count }}</strong> &middot;
+                                            Ditambahkan: <strong class="text-ink">{{ $log->created_count }}</strong> &middot;
+                                            Diperbarui: <strong class="text-ink">{{ $log->updated_count }}</strong>
+                                        </div>
+                                        <div class="mt-1 text-xs text-muted">
+                                            {{ \App\Models\SiakadSyncLog::sanitizeText($log->summary_message) }}
+                                        </div>
+                                    @else
+                                        <div class="text-xs font-semibold text-red-700">
+                                            Kode: {{ $log->error_code ?? 'siakad_error' }}
+                                        </div>
+                                        <div class="mt-1 text-xs text-muted">
+                                            {{ \App\Models\SiakadSyncLog::sanitizeText($log->summary_message) }}
+                                        </div>
+                                    @endif
+                                </td>
+                                <td class="text-right">
+                                    <a href="{{ route('admin.siakad-logs.show', $log) }}" class="inline-flex items-center rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-canvas">
+                                        Detail
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5">
+                                    <x-ui.empty-state icon="file-text" title="Belum ada catatan log" message="Belum ada catatan log sinkronisasi." />
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if ($logs->hasPages())
+                <div class="border-t border-line px-6 py-4">
+                    {{ $logs->links() }}
                 </div>
             @endif
-
-            <section class="rounded-lg bg-white p-6 shadow-sm">
-                <p class="mb-4 text-sm text-gray-600">
-                    Catatan audit sinkronisasi bersifat read-only. Pesan error disanitasi untuk menjaga keamanan kredensial dan privasi.
-                </p>
-
-                <form method="GET" action="{{ route('admin.siakad-logs.index') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-5">
-                    <div>
-                        <x-input-label for="source" value="Sumber" />
-                        <select
-                            id="source"
-                            name="source"
-                            class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        >
-                            <option value="">Semua Sumber</option>
-                            @foreach ($sources as $sourceOption)
-                                <option value="{{ $sourceOption }}" @selected($source === $sourceOption)>
-                                    {{ strtoupper($sourceOption) }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div>
-                        <x-input-label for="status" value="Status" />
-                        <select
-                            id="status"
-                            name="status"
-                            class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        >
-                            <option value="">Semua Status</option>
-                            <option value="success" @selected($status === 'success')>Berhasil</option>
-                            <option value="failed" @selected($status === 'failed')>Gagal</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <x-input-label for="date_from" value="Dari Tanggal" />
-                        <x-text-input
-                            id="date_from"
-                            name="date_from"
-                            type="date"
-                            class="mt-1 block w-full"
-                            :value="$dateFrom"
-                        />
-                    </div>
-
-                    <div>
-                        <x-input-label for="date_to" value="Sampai Tanggal" />
-                        <x-text-input
-                            id="date_to"
-                            name="date_to"
-                            type="date"
-                            class="mt-1 block w-full"
-                            :value="$dateTo"
-                        />
-                    </div>
-
-                    <div class="flex items-end gap-2">
-                        <x-primary-button>
-                            Filter
-                        </x-primary-button>
-                        <a
-                            href="{{ route('admin.siakad-logs.index') }}"
-                            class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 hover:bg-gray-50"
-                        >
-                            Reset
-                        </a>
-                    </div>
-                </form>
-            </section>
-
-            <section class="overflow-hidden rounded-lg bg-white shadow-sm">
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Waktu</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Sumber & Jenis</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Status</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Ringkasan Hasil</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Detail</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200 bg-white">
-                            @forelse ($logs as $log)
-                                <tr>
-                                    <td class="px-6 py-4 text-sm text-gray-900 whitespace-nowrap">
-                                        {{ $log->occurred_at->format('Y-m-d H:i:s') }}
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-gray-700">
-                                        <div class="font-semibold">{{ $log->sourceLabel() }}</div>
-                                        <div class="text-gray-500">{{ $log->syncTypeLabel() }}</div>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm">
-                                        @if ($log->status === 'success')
-                                            <span class="inline-flex rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">
-                                                Berhasil
-                                            </span>
-                                        @else
-                                            <span class="inline-flex rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
-                                                Gagal
-                                            </span>
-                                        @endif
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-gray-600">
-                                        @if ($log->status === 'success')
-                                            <div>
-                                                Dibaca: <strong>{{ $log->processed_count }}</strong> |
-                                                Ditambahkan: <strong>{{ $log->created_count }}</strong> |
-                                                Diperbarui: <strong>{{ $log->updated_count }}</strong>
-                                            </div>
-                                            <div class="text-xs text-gray-500">
-                                                {{ \App\Models\SiakadSyncLog::sanitizeText($log->summary_message) }}
-                                            </div>
-                                        @else
-                                            <div class="font-medium text-red-700">
-                                                Kode: {{ $log->error_code ?? 'siakad_error' }}
-                                            </div>
-                                            <div class="text-xs text-gray-600">
-                                                {{ \App\Models\SiakadSyncLog::sanitizeText($log->summary_message) }}
-                                            </div>
-                                        @endif
-                                    </td>
-                                    <td class="px-6 py-4 text-sm">
-                                        <a
-                                            href="{{ route('admin.siakad-logs.show', $log) }}"
-                                            class="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                        >
-                                            Detail
-                                        </a>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="px-6 py-6 text-sm text-gray-600">
-                                        Belum ada catatan log sinkronisasi.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                @if ($logs->hasPages())
-                    <div class="border-t border-gray-200 px-6 py-4">
-                        {{ $logs->links() }}
-                    </div>
-                @endif
-            </section>
-        </div>
+        </x-ui.card>
     </div>
 </x-app-layout>

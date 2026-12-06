@@ -1,171 +1,138 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Sinkronisasi SISRI / SIAKAD
-        </h2>
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">Sinkronisasi SISRI / SIAKAD</h1>
+                <p class="mt-1 text-sm text-muted">Kelola koneksi dan jalankan sinkronisasi data akademik.</p>
+            </div>
+        </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
-            @if (session('success'))
-                <div class="rounded-md bg-green-50 p-4 text-sm text-green-700">
-                    {{ session('success') }}
-                </div>
-            @endif
+    <div class="space-y-6">
+        @if (session('success'))
+            <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert>
+        @endif
 
-            @if ($errors->any())
-                <div class="rounded-md bg-red-50 p-4 text-sm text-red-700">
-                    @foreach ($errors->all() as $error)
-                        <p>{{ $error }}</p>
-                    @endforeach
-                </div>
-            @endif
+        @if ($errors->any())
+            <x-ui.alert tone="danger">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </x-ui.alert>
+        @endif
 
-            <section class="rounded-lg bg-white p-6 shadow-sm">
-                <h3 class="text-lg font-semibold text-gray-900">
-                    Status Konfigurasi Koneksi
-                </h3>
-                <p class="mt-1 text-sm text-gray-600">
-                    Kredensial dan URL API dikelola melalui environment aplikasi dan tidak ditampilkan pada antarmuka.
-                </p>
+        <x-ui.card title="Status Konfigurasi Koneksi" subtitle="Kredensial dikelola aman melalui environment aplikasi" icon="plug-zap">
+            <p class="text-sm text-muted">
+                Kredensial dan URL API dikelola melalui environment aplikasi dan tidak ditampilkan pada antarmuka.
+            </p>
 
-                <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                    <div class="rounded-md border border-gray-200 p-4">
-                        <dt class="text-xs font-medium uppercase text-gray-500">Base URL</dt>
-                        <dd class="mt-1 text-sm font-semibold {{ $configStatus['base_url_configured'] ? 'text-green-700' : 'text-amber-700' }}">
-                            {{ $configStatus['base_url_configured'] ? 'Terkonfigurasi' : 'Belum dikonfigurasi' }}
-                        </dd>
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                @php
+                    $configItems = [
+                        ['label' => 'Base URL', 'ok' => $configStatus['base_url_configured']],
+                        ['label' => 'Token API', 'ok' => $configStatus['token_configured']],
+                        ['label' => 'Endpoint Mahasiswa', 'ok' => $configStatus['endpoints']['mahasiswa']],
+                        ['label' => 'Endpoint Dosen', 'ok' => $configStatus['endpoints']['dosen']],
+                        ['label' => 'Endpoint Registrasi', 'ok' => $configStatus['endpoints']['registrasi_akademik']],
+                    ];
+                @endphp
+
+                @foreach ($configItems as $item)
+                    <div class="rounded-xl border border-line bg-canvas p-4">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">{{ $item['label'] }}</p>
+                        <p class="mt-1.5 text-sm font-semibold {{ $item['ok'] ? 'text-emerald-700' : 'text-amber-700' }}">
+                            {{ $item['ok'] ? 'Terkonfigurasi' : 'Belum dikonfigurasi' }}
+                        </p>
                     </div>
-                    <div class="rounded-md border border-gray-200 p-4">
-                        <dt class="text-xs font-medium uppercase text-gray-500">Token API</dt>
-                        <dd class="mt-1 text-sm font-semibold {{ $configStatus['token_configured'] ? 'text-green-700' : 'text-amber-700' }}">
-                            {{ $configStatus['token_configured'] ? 'Terkonfigurasi' : 'Belum dikonfigurasi' }}
-                        </dd>
-                    </div>
-                    <div class="rounded-md border border-gray-200 p-4">
-                        <dt class="text-xs font-medium uppercase text-gray-500">Endpoint Mahasiswa</dt>
-                        <dd class="mt-1 text-sm font-semibold {{ $configStatus['endpoints']['mahasiswa'] ? 'text-green-700' : 'text-amber-700' }}">
-                            {{ $configStatus['endpoints']['mahasiswa'] ? 'Terkonfigurasi' : 'Belum dikonfigurasi' }}
-                        </dd>
-                    </div>
-                    <div class="rounded-md border border-gray-200 p-4">
-                        <dt class="text-xs font-medium uppercase text-gray-500">Endpoint Dosen</dt>
-                        <dd class="mt-1 text-sm font-semibold {{ $configStatus['endpoints']['dosen'] ? 'text-green-700' : 'text-amber-700' }}">
-                            {{ $configStatus['endpoints']['dosen'] ? 'Terkonfigurasi' : 'Belum dikonfigurasi' }}
-                        </dd>
-                    </div>
-                    <div class="rounded-md border border-gray-200 p-4">
-                        <dt class="text-xs font-medium uppercase text-gray-500">Endpoint Registrasi</dt>
-                        <dd class="mt-1 text-sm font-semibold {{ $configStatus['endpoints']['registrasi_akademik'] ? 'text-green-700' : 'text-amber-700' }}">
-                            {{ $configStatus['endpoints']['registrasi_akademik'] ? 'Terkonfigurasi' : 'Belum dikonfigurasi' }}
-                        </dd>
-                    </div>
-                </dl>
+                @endforeach
+            </div>
 
-                <div class="mt-4 flex flex-wrap gap-6 text-sm text-gray-600">
-                    <span>Total profil mahasiswa lokal: <strong>{{ $stats['mahasiswa_count'] }}</strong></span>
-                    <span>Total profil dosen lokal: <strong>{{ $stats['dosen_count'] }}</strong></span>
-                </div>
-            </section>
+            <div class="mt-5 flex flex-wrap gap-6 rounded-xl bg-brand-50/60 px-4 py-3 text-sm text-brand-800 ring-1 ring-brand-100">
+                <span>Total profil mahasiswa lokal: <strong>{{ $stats['mahasiswa_count'] }}</strong></span>
+                <span>Total profil dosen lokal: <strong>{{ $stats['dosen_count'] }}</strong></span>
+            </div>
+        </x-ui.card>
 
-            <section class="rounded-lg bg-white p-6 shadow-sm">
-                <h3 class="text-lg font-semibold text-gray-900">
-                    Jalankan Sinkronisasi Manual
-                </h3>
-                <p class="mt-1 text-sm text-gray-600">
-                    Sinkronisasi bersifat idempotent dan tidak menimpa role, status aktif akun, maupun data progres skripsi lokal.
-                </p>
+        <x-ui.card title="Jalankan Sinkronisasi Manual" subtitle="Idempotent — tidak menimpa role, status akun, atau progres lokal" icon="refresh-cw">
+            <form method="POST" action="{{ route('admin.siakad-sync.store') }}" class="space-y-4">
+                @csrf
 
-                <form method="POST" action="{{ route('admin.siakad-sync.store') }}" class="mt-4 space-y-4">
-                    @csrf
-
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                            <x-input-label for="sync_type" value="Jenis Sinkronisasi" />
-                            <select
-                                id="sync_type"
-                                name="sync_type"
-                                class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            >
-                                <option value="all" @selected(old('sync_type', 'all') === 'all')>Semua (Mahasiswa, Dosen, Registrasi Akademik)</option>
-                                <option value="mahasiswa" @selected(old('sync_type') === 'mahasiswa')>Profil Mahasiswa</option>
-                                <option value="dosen" @selected(old('sync_type') === 'dosen')>Profil Dosen</option>
-                                <option value="registrasi_akademik" @selected(old('sync_type') === 'registrasi_akademik')>Status Registrasi Akademik</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <x-input-label for="identifier" value="Identifier Spesifik (Opsional)" />
-                            <x-text-input
-                                id="identifier"
-                                name="identifier"
-                                type="text"
-                                class="mt-1 block w-full"
-                                :value="old('identifier')"
-                                placeholder="NIM, NIDN, atau email institusional"
-                            />
-                        </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <x-input-label for="sync_type" value="Jenis Sinkronisasi" />
+                        <select id="sync_type" name="sync_type" class="sisri-select mt-1">
+                            <option value="all" @selected(old('sync_type', 'all') === 'all')>Semua (Mahasiswa, Dosen, Registrasi Akademik)</option>
+                            <option value="mahasiswa" @selected(old('sync_type') === 'mahasiswa')>Profil Mahasiswa</option>
+                            <option value="dosen" @selected(old('sync_type') === 'dosen')>Profil Dosen</option>
+                            <option value="registrasi_akademik" @selected(old('sync_type') === 'registrasi_akademik')>Status Registrasi Akademik</option>
+                        </select>
                     </div>
 
                     <div>
-                        <x-primary-button>
-                            Jalankan Sinkronisasi
-                        </x-primary-button>
+                        <x-input-label for="identifier" value="Identifier Spesifik (Opsional)" />
+                        <x-text-input
+                            id="identifier"
+                            name="identifier"
+                            type="text"
+                            class="mt-1 block w-full"
+                            :value="old('identifier')"
+                            placeholder="NIM, NIDN, atau email institusional"
+                        />
                     </div>
-                </form>
-            </section>
+                </div>
 
-            @if (session('sync_results'))
-                <section class="overflow-hidden rounded-lg bg-white shadow-sm">
-                    <div class="p-6">
-                        <h3 class="text-lg font-semibold text-gray-900">
-                            Ringkasan Hasil Sinkronisasi
-                        </h3>
-                    </div>
+                <div>
+                    <x-primary-button>
+                        <x-icon name="refresh-cw" class="h-4 w-4" />
+                        Jalankan Sinkronisasi
+                    </x-primary-button>
+                </div>
+            </form>
+        </x-ui.card>
 
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
+        @if (session('sync_results'))
+            <x-ui.card title="Ringkasan Hasil Sinkronisasi" icon="clipboard-list" :padding="false">
+                <div class="overflow-x-auto">
+                    <table class="sisri-table">
+                        <thead>
+                            <tr>
+                                <th>Tipe</th>
+                                <th>Diproses</th>
+                                <th>Dibuat</th>
+                                <th>Diperbarui</th>
+                                <th>Tidak Berubah</th>
+                                <th>Tidak Ditemukan</th>
+                                <th>Konflik</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (session('sync_results') as $row)
                                 <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Tipe</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Diproses</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Dibuat</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Diperbarui</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Tidak Berubah</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Tidak Ditemukan</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Konflik</th>
+                                    <td class="font-semibold text-ink">{{ $row['sync_type'] }}</td>
+                                    <td class="text-muted">{{ $row['processed'] }}</td>
+                                    <td class="text-muted">{{ $row['created'] }}</td>
+                                    <td class="text-muted">{{ $row['updated'] }}</td>
+                                    <td class="text-muted">{{ $row['unchanged'] }}</td>
+                                    <td class="text-muted">{{ $row['not_found'] }}</td>
+                                    <td class="text-muted">{{ $row['conflicts'] }}</td>
                                 </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200 bg-white">
-                                @foreach (session('sync_results') as $row)
-                                    <tr>
-                                        <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $row['sync_type'] }}</td>
-                                        <td class="px-6 py-4 text-sm text-gray-600">{{ $row['processed'] }}</td>
-                                        <td class="px-6 py-4 text-sm text-gray-600">{{ $row['created'] }}</td>
-                                        <td class="px-6 py-4 text-sm text-gray-600">{{ $row['updated'] }}</td>
-                                        <td class="px-6 py-4 text-sm text-gray-600">{{ $row['unchanged'] }}</td>
-                                        <td class="px-6 py-4 text-sm text-gray-600">{{ $row['not_found'] }}</td>
-                                        <td class="px-6 py-4 text-sm text-gray-600">{{ $row['conflicts'] }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
 
-                    @foreach (session('sync_results') as $row)
-                        @if (! empty($row['warnings']))
-                            <div class="border-t border-gray-200 bg-amber-50 p-4 text-sm text-amber-800">
-                                <p class="font-semibold">Peringatan ({{ $row['sync_type'] }}):</p>
-                                <ul class="mt-1 list-disc pl-5">
-                                    @foreach ($row['warnings'] as $warning)
-                                        <li>{{ $warning }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        @endif
-                    @endforeach
-                </section>
-            @endif
-        </div>
+                @foreach (session('sync_results') as $row)
+                    @if (! empty($row['warnings']))
+                        <x-ui.alert tone="warning" :title="'Peringatan ('.$row['sync_type'].')'" class="m-4">
+                            <ul class="list-disc space-y-1 pl-5">
+                                @foreach ($row['warnings'] as $warning)
+                                    <li>{{ $warning }}</li>
+                                @endforeach
+                            </ul>
+                        </x-ui.alert>
+                    @endif
+                @endforeach
+            </x-ui.card>
+        @endif
     </div>
 </x-app-layout>

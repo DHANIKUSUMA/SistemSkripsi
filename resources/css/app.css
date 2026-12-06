@@ -156,7 +156,7 @@
 
     /* ---------- Sidebar navigation ---------- */
     .sisri-nav-link {
-        @apply group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-brand-100/80 transition duration-150 hover:bg-white/10 hover:text-white;
+        @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-brand-100/80 transition duration-150 hover:bg-white/10 hover:text-white;
     }
 
     .sisri-nav-link-active {
@@ -164,7 +164,11 @@
     }
 
     .sisri-nav-icon {
-        @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-brand-100 transition group-hover:bg-white/10 group-hover:text-white;
+        @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-brand-100 transition;
+    }
+
+    .sisri-nav-link:hover .sisri-nav-icon {
+        @apply bg-white/10 text-white;
     }
 
     .sisri-nav-link-active .sisri-nav-icon {
