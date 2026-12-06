@@ -1,3 +1,196 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+
+    html {
+        @apply scroll-smooth;
+    }
+
+    body {
+        @apply bg-canvas text-ink antialiased;
+        font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+        @apply font-semibold tracking-tight text-ink;
+    }
+
+    ::selection {
+        @apply bg-brand-100 text-brand-900;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    /* Consistent focus treatment across the app */
+    :focus-visible {
+        outline: 2px solid theme('colors.brand.500');
+        outline-offset: 2px;
+    }
+
+    /* Slim, on-brand scrollbars */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: theme('colors.brand.200') transparent;
+    }
+
+    *::-webkit-scrollbar {
+        width: 9px;
+        height: 9px;
+    }
+
+    *::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    *::-webkit-scrollbar-thumb {
+        border-radius: 9999px;
+        border: 2px solid transparent;
+        background-clip: content-box;
+        background-color: theme('colors.brand.200');
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+        background-color: theme('colors.brand.300');
+    }
+}
+
+@layer components {
+    /* ---------- Surfaces ---------- */
+    .sisri-card {
+        @apply rounded-2xl border border-line bg-surface shadow-soft;
+    }
+
+    .sisri-card-pad {
+        @apply p-5 sm:p-6;
+    }
+
+    .sisri-card-header {
+        @apply flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6;
+    }
+
+    .sisri-section-title {
+        @apply text-base font-semibold text-ink;
+    }
+
+    .sisri-muted {
+        @apply text-sm text-muted;
+    }
+
+    /* ---------- Forms ---------- */
+    .sisri-label {
+        @apply mb-1.5 block text-sm font-medium text-ink;
+    }
+
+    .sisri-input {
+        @apply block w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm transition placeholder:text-muted/70 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10;
+    }
+
+    .sisri-select {
+        @apply sisri-input pr-10;
+    }
+
+    .sisri-textarea {
+        @apply sisri-input min-h-[6rem] resize-y;
+    }
+
+    .sisri-help {
+        @apply mt-1.5 text-xs text-muted;
+    }
+
+    .sisri-form-error {
+        @apply mt-1.5 text-sm font-medium text-red-600;
+    }
+
+    /* ---------- Buttons ---------- */
+    .sisri-btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold leading-5 transition duration-150 focus:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .sisri-btn-primary {
+        @apply sisri-btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus-visible:ring-brand-500/30;
+    }
+
+    .sisri-btn-secondary {
+        @apply sisri-btn border border-brand-200 bg-brand-50 text-brand-700 hover:border-brand-300 hover:bg-brand-100 focus-visible:ring-brand-500/20;
+    }
+
+    .sisri-btn-accent {
+        @apply sisri-btn bg-accent-500 text-navy-900 shadow-sm hover:bg-accent-400 focus-visible:ring-accent-400/40;
+    }
+
+    .sisri-btn-ghost {
+        @apply sisri-btn border border-line bg-white text-ink hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus-visible:ring-brand-500/20;
+    }
+
+    .sisri-btn-danger {
+        @apply sisri-btn bg-red-600 text-white shadow-sm hover:bg-red-700 focus-visible:ring-red-500/30;
+    }
+
+    /* ---------- Tables ---------- */
+    .sisri-table {
+        @apply w-full border-collapse text-left text-sm;
+    }
+
+    .sisri-table thead th {
+        @apply whitespace-nowrap border-y border-line bg-brand-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-brand-700 first:pl-5 last:pr-5;
+    }
+
+    .sisri-table tbody td {
+        @apply border-b border-line px-4 py-3.5 align-middle text-ink first:pl-5 last:pr-5;
+    }
+
+    .sisri-table tbody tr {
+        @apply transition-colors hover:bg-brand-50/40;
+    }
+
+    .sisri-table tbody tr:last-child td {
+        @apply border-b-0;
+    }
+
+    /* ---------- Sidebar navigation ---------- */
+    .sisri-nav-link {
+        @apply group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-brand-100/80 transition duration-150 hover:bg-white/10 hover:text-white;
+    }
+
+    .sisri-nav-link-active {
+        @apply bg-white/10 text-white shadow-inner;
+    }
+
+    .sisri-nav-icon {
+        @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-brand-100 transition group-hover:bg-white/10 group-hover:text-white;
+    }
+
+    .sisri-nav-link-active .sisri-nav-icon {
+        @apply bg-accent-500 text-navy-900;
+    }
+
+    /* ---------- Misc ---------- */
+    .sisri-divider {
+        @apply h-px w-full bg-line;
+    }
+
+    .sisri-chip {
+        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
+    }
+}
+
+@layer utilities {
+    .text-balance {
+        text-wrap: balance;
+    }
+
+    .scrollbar-none {
+        scrollbar-width: none;
+    }
+
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
+}

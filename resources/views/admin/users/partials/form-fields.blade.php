@@ -157,4 +157,19 @@
             <x-input-error :messages="$errors->get('nidn')" class="mt-2" />
         </div>
     </div>
+
+    <div x-show="role === 'korprodi'" x-cloak class="rounded-md border border-gray-200 bg-gray-50 p-4">
+        <h4 class="text-sm font-semibold text-gray-800">Program Studi yang Dikelola</h4>
+        <div class="mt-3 max-w-md">
+            <x-input-label for="korprodi_program_studi" value="Program Studi" />
+            <x-text-input
+                id="korprodi_program_studi"
+                name="korprodi_program_studi"
+                type="text"
+                class="mt-1 block w-full"
+                :value="old('korprodi_program_studi', $user?->program_studi)"
+            />
+            <x-input-error :messages="$errors->get('program_studi')" class="mt-2" />
+        </div>
+    </div>
 </div>

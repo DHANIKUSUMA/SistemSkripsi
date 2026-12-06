@@ -57,8 +57,16 @@ class PengajuanPembimbingController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (PembimbingSkripsi::where('mahasiswa_id', $pengajuan->mahasiswa_id)->exists()) {
-                abort(422, 'Mahasiswa sudah memiliki pembimbing.');
+            if (PembimbingSkripsi::where('mahasiswa_id', $pengajuan->mahasiswa_id)
+                ->where('posisi', $pengajuan->posisi)
+                ->exists()) {
+                abort(422, "Mahasiswa sudah memiliki {$pengajuan->posisiLabel()}.");
+            }
+
+            if (PembimbingSkripsi::where('mahasiswa_id', $pengajuan->mahasiswa_id)
+                ->where('dosen_id', $dosen->id)
+                ->exists()) {
+                abort(422, 'Anda sudah terdaftar sebagai pembimbing untuk mahasiswa ini.');
             }
 
             Dosen::whereKey($dosen->id)
@@ -82,6 +90,7 @@ class PengajuanPembimbingController extends Controller
             PembimbingSkripsi::create([
                 'mahasiswa_id' => $pengajuan->mahasiswa_id,
                 'dosen_id' => $dosen->id,
+                'posisi' => $pengajuan->posisi,
                 'pengajuan_pembimbing_id' => $pengajuan->id,
                 'tanggal_penetapan' => now()->toDateString(),
             ]);

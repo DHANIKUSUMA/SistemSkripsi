@@ -10,6 +10,7 @@ use App\Models\PembimbingSkripsi;
 use App\Models\PengajuanPembimbing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -21,30 +22,59 @@ class PengajuanPembimbingController extends Controller
 
         $mahasiswa = Mahasiswa::where('user_id', auth()->id())->firstOrFail();
 
-        $sudahMemilikiPembimbing = PembimbingSkripsi::where('mahasiswa_id', $mahasiswa->id)
-            ->exists();
+        $pembimbingAktif = PembimbingSkripsi::with('dosen.user')
+            ->where('mahasiswa_id', $mahasiswa->id)
+            ->orderBy('posisi')
+            ->get()
+            ->keyBy('posisi');
 
-        $pengajuanAktif = PengajuanPembimbing::with('dosen.user')
+        $pengajuanPending = PengajuanPembimbing::with('dosen.user')
             ->where('mahasiswa_id', $mahasiswa->id)
             ->where('status', 'pending')
-            ->first();
+            ->orderBy('posisi')
+            ->get()
+            ->keyBy('posisi');
+
+        $riwayatPenolakan = PengajuanPembimbing::with('dosen.user')
+            ->where('mahasiswa_id', $mahasiswa->id)
+            ->where('status', 'rejected')
+            ->latest('tanggal_keputusan')
+            ->get()
+            ->groupBy('posisi');
+
+        $openSlots = $this->resolveOpenSlots($pembimbingAktif, $pengajuanPending);
+        $sudahMemilikiDuaPembimbing = $pembimbingAktif->has(1) && $pembimbingAktif->has(2);
+
+        $modePengajuan = match (true) {
+            $sudahMemilikiDuaPembimbing => 'complete',
+            $openSlots === [] => 'waiting',
+            count($openSlots) === 2 => 'package',
+            default => 'single_replacement',
+        };
+
+        $slotTerbuka = count($openSlots) === 1 ? $openSlots[0] : null;
+        $occupiedDosenIds = $this->resolveOccupiedDosenIds($pembimbingAktif, $pengajuanPending);
 
         $dosen = Dosen::with(['kapasitasPembimbing', 'user'])
             ->withCount('mahasiswaBimbingan')
             ->get()
-            ->filter(function (Dosen $dosen): bool {
-                $kapasitas = $dosen->kapasitasPembimbing;
+            ->filter(function (Dosen $item) use ($occupiedDosenIds): bool {
+                $kapasitas = $item->kapasitasPembimbing;
 
                 return $kapasitas !== null
-                    && str_ends_with(strtolower($dosen->user->email), '@trunojoyo.ac.id')
+                    && ! in_array($item->id, $occupiedDosenIds, true)
+                    && str_ends_with(strtolower($item->user->email), '@trunojoyo.ac.id')
                     && $kapasitas->is_available
-                    && $dosen->mahasiswa_bimbingan_count < $kapasitas->kuota_maksimal;
+                    && $item->mahasiswa_bimbingan_count < $kapasitas->kuota_maksimal;
             });
 
         return view('mahasiswa.pengajuan-pembimbing.index', compact(
             'dosen',
-            'pengajuanAktif',
-            'sudahMemilikiPembimbing'
+            'pembimbingAktif',
+            'pengajuanPending',
+            'riwayatPenolakan',
+            'modePengajuan',
+            'slotTerbuka'
         ));
     }
 
@@ -52,63 +82,170 @@ class PengajuanPembimbingController extends Controller
     {
         abort_unless(auth()->user()->role === 'mahasiswa', 403);
 
-        $validated = $request->validate([
-            'dosen_id' => ['required', 'exists:dosen,id'],
-            'catatan_mahasiswa' => ['nullable', 'string', 'max:1000'],
-        ]);
-
         $mahasiswa = Mahasiswa::where('user_id', auth()->id())->firstOrFail();
+
+        $initialPembimbing = PembimbingSkripsi::where('mahasiswa_id', $mahasiswa->id)
+            ->get()
+            ->keyBy('posisi');
+        $initialPending = PengajuanPembimbing::where('mahasiswa_id', $mahasiswa->id)
+            ->where('status', 'pending')
+            ->get()
+            ->keyBy('posisi');
+
+        $initialOpenSlots = $this->resolveOpenSlots($initialPembimbing, $initialPending);
+
+        if ($initialOpenSlots === []) {
+            abort(422, 'Anda sudah memiliki 2 pembimbing atau masih memiliki pengajuan yang menunggu persetujuan.');
+        }
+
+        if (count($initialOpenSlots) === 2) {
+            $validated = $request->validate([
+                'dosen_pembimbing_1_id' => ['required', 'exists:dosen,id', 'different:dosen_pembimbing_2_id'],
+                'dosen_pembimbing_2_id' => ['required', 'exists:dosen,id', 'different:dosen_pembimbing_1_id'],
+                'catatan_mahasiswa' => ['nullable', 'string', 'max:1000'],
+            ]);
+        } else {
+            $validated = $request->validate([
+                'dosen_id' => ['required', 'exists:dosen,id'],
+                'catatan_mahasiswa' => ['nullable', 'string', 'max:1000'],
+            ]);
+        }
 
         DB::transaction(function () use ($validated, $mahasiswa): void {
             Mahasiswa::whereKey($mahasiswa->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (PembimbingSkripsi::where('mahasiswa_id', $mahasiswa->id)->exists()) {
-                abort(422, 'Anda sudah memiliki dosen pembimbing.');
-            }
+            $pembimbingAktif = PembimbingSkripsi::where('mahasiswa_id', $mahasiswa->id)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('posisi');
 
-            if (PengajuanPembimbing::where('mahasiswa_id', $mahasiswa->id)
+            $pengajuanPending = PengajuanPembimbing::where('mahasiswa_id', $mahasiswa->id)
                 ->where('status', 'pending')
-                ->exists()) {
-                abort(422, 'Anda masih memiliki pengajuan yang menunggu persetujuan.');
-            }
-
-            $dosen = Dosen::with('user')->findOrFail($validated['dosen_id']);
-
-            if (! str_ends_with(strtolower($dosen->user->email), '@trunojoyo.ac.id')) {
-                abort(422, 'Pengajuan hanya dapat ditujukan kepada dosen kampus.');
-            }
-
-            Dosen::whereKey($dosen->id)
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->get()
+                ->keyBy('posisi');
 
-            $kapasitas = KapasitasPembimbing::where('dosen_id', $dosen->id)
-                ->lockForUpdate()
-                ->first();
+            $openSlots = $this->resolveOpenSlots($pembimbingAktif, $pengajuanPending);
 
-            if (! $kapasitas || ! $kapasitas->is_available) {
-                abort(422, 'Dosen tersebut sedang tidak tersedia.');
+            if ($openSlots === []) {
+                abort(422, 'Anda sudah memiliki 2 pembimbing atau masih memiliki pengajuan yang menunggu persetujuan.');
             }
 
-            $jumlahBimbingan = PembimbingSkripsi::where('dosen_id', $dosen->id)->count();
+            $now = now();
+            $catatan = $validated['catatan_mahasiswa'] ?? null;
 
-            if ($jumlahBimbingan >= $kapasitas->kuota_maksimal) {
-                abort(422, 'Kuota dosen tersebut sudah penuh.');
+            if (count($openSlots) === 2) {
+                $dosen1Id = (int) ($validated['dosen_pembimbing_1_id'] ?? 0);
+                $dosen2Id = (int) ($validated['dosen_pembimbing_2_id'] ?? 0);
+
+                if ($dosen1Id === 0 || $dosen2Id === 0 || $dosen1Id === $dosen2Id) {
+                    abort(422, 'Anda wajib memilih 2 dosen pembimbing yang berbeda.');
+                }
+
+                $orderedIds = [$dosen1Id, $dosen2Id];
+                sort($orderedIds);
+
+                foreach ($orderedIds as $advisorId) {
+                    $this->lockAndValidateEligibleAdvisor($advisorId);
+                }
+
+                foreach ([1 => $dosen1Id, 2 => $dosen2Id] as $posisi => $advisorId) {
+                    PengajuanPembimbing::create([
+                        'mahasiswa_id' => $mahasiswa->id,
+                        'dosen_id' => $advisorId,
+                        'posisi' => $posisi,
+                        'status' => 'pending',
+                        'catatan_mahasiswa' => $catatan,
+                        'tanggal_pengajuan' => $now,
+                    ]);
+                }
+
+                return;
             }
+
+            $targetPosisi = $openSlots[0];
+            $advisorId = (int) ($validated['dosen_id'] ?? 0);
+
+            if ($advisorId === 0) {
+                abort(422, 'Silakan pilih dosen pembimbing pengganti.');
+            }
+
+            $occupiedDosenIds = $this->resolveOccupiedDosenIds($pembimbingAktif, $pengajuanPending);
+
+            if (in_array($advisorId, $occupiedDosenIds, true)) {
+                abort(422, 'Pembimbing 1 dan Pembimbing 2 harus dosen yang berbeda.');
+            }
+
+            $this->lockAndValidateEligibleAdvisor($advisorId);
 
             PengajuanPembimbing::create([
                 'mahasiswa_id' => $mahasiswa->id,
-                'dosen_id' => $dosen->id,
+                'dosen_id' => $advisorId,
+                'posisi' => $targetPosisi,
                 'status' => 'pending',
-                'catatan_mahasiswa' => $validated['catatan_mahasiswa'] ?? null,
-                'tanggal_pengajuan' => now(),
+                'catatan_mahasiswa' => $catatan,
+                'tanggal_pengajuan' => $now,
             ]);
         }, attempts: 3);
 
         return redirect()
             ->route('mahasiswa.pengajuan-pembimbing.index')
             ->with('success', 'Pengajuan dosen pembimbing berhasil dikirim.');
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function resolveOpenSlots(Collection $pembimbingAktif, Collection $pengajuanPending): array
+    {
+        $open = [];
+
+        foreach ([1, 2] as $posisi) {
+            if (! $pembimbingAktif->has($posisi) && ! $pengajuanPending->has($posisi)) {
+                $open[] = $posisi;
+            }
+        }
+
+        return $open;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function resolveOccupiedDosenIds(Collection $pembimbingAktif, Collection $pengajuanPending): array
+    {
+        return array_values(array_unique(array_merge(
+            $pembimbingAktif->pluck('dosen_id')->map(fn ($id): int => (int) $id)->all(),
+            $pengajuanPending->pluck('dosen_id')->map(fn ($id): int => (int) $id)->all()
+        )));
+    }
+
+    private function lockAndValidateEligibleAdvisor(int $dosenId): void
+    {
+        $dosen = Dosen::with('user')->findOrFail($dosenId);
+
+        if (! str_ends_with(strtolower($dosen->user->email), '@trunojoyo.ac.id')) {
+            abort(422, 'Pengajuan hanya dapat ditujukan kepada dosen kampus.');
+        }
+
+        Dosen::whereKey($dosen->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $kapasitas = KapasitasPembimbing::where('dosen_id', $dosen->id)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $kapasitas || ! $kapasitas->is_available) {
+            abort(422, 'Dosen tersebut sedang tidak tersedia.');
+        }
+
+        $jumlahBimbingan = PembimbingSkripsi::where('dosen_id', $dosen->id)->count();
+
+        if ($jumlahBimbingan >= $kapasitas->kuota_maksimal) {
+            abort(422, 'Kuota dosen tersebut sudah penuh.');
+        }
     }
 }

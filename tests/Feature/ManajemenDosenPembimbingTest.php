@@ -18,20 +18,25 @@ class ManajemenDosenPembimbingTest extends TestCase
     public function test_student_sees_available_advisors_with_active_counts_and_quotas(): void
     {
         $student = $this->createStudent();
-        $availableAdvisor = $this->createAdvisor(
-            email: 'advisor.available@trunojoyo.ac.id',
+        $firstAvailableAdvisor = $this->createAdvisor(
+            email: 'advisor.available1@trunojoyo.ac.id',
             quota: 3
         );
-        $this->assignStudentTo($availableAdvisor);
-        $this->createPendingApplication($this->createStudent(), $availableAdvisor);
+        $this->assignStudentTo($firstAvailableAdvisor, posisi: 1);
+        $this->createPendingApplication($this->createStudent(), $firstAvailableAdvisor, posisi: 1);
+
+        $secondAvailableAdvisor = $this->createAdvisor(
+            email: 'advisor.available2@trunojoyo.ac.id',
+            quota: 2
+        );
 
         $fullAdvisor = $this->createAdvisor(
             email: 'advisor.full@trunojoyo.ac.id',
             quota: 1
         );
-        $this->assignStudentTo($fullAdvisor);
+        $this->assignStudentTo($fullAdvisor, posisi: 2);
 
-        $unavailableAdvisor = $this->createAdvisor(
+        $this->createAdvisor(
             email: 'advisor.unavailable@trunojoyo.ac.id',
             available: false
         );
@@ -39,61 +44,87 @@ class ManajemenDosenPembimbingTest extends TestCase
         $this->actingAs($student->user)
             ->get(route('mahasiswa.pengajuan-pembimbing.index'))
             ->assertOk()
-            ->assertSee('advisor.available@trunojoyo.ac.id')
+            ->assertSee('advisor.available1@trunojoyo.ac.id')
             ->assertSee('1 dari 3 mahasiswa')
+            ->assertSee('advisor.available2@trunojoyo.ac.id')
+            ->assertSee('Dosen Pembimbing 1')
+            ->assertSee('Dosen Pembimbing 2')
             ->assertDontSee('advisor.full@trunojoyo.ac.id')
             ->assertDontSee('advisor.unavailable@trunojoyo.ac.id');
     }
 
-    public function test_student_can_submit_only_one_pending_application(): void
+    public function test_student_must_submit_two_distinct_advisors_together_and_cannot_resubmit_while_pending(): void
     {
         $student = $this->createStudent();
         $firstAdvisor = $this->createAdvisor();
         $secondAdvisor = $this->createAdvisor();
+        $thirdAdvisor = $this->createAdvisor();
 
+        // Missing Pembimbing 2 or picking identical advisor is rejected.
         $this->actingAs($student->user)
             ->post(route('mahasiswa.pengajuan-pembimbing.store'), [
-                'dosen_id' => $firstAdvisor->id,
-                'catatan_mahasiswa' => 'Topik skripsi sistem informasi.',
+                'dosen_pembimbing_1_id' => $firstAdvisor->id,
+                'dosen_pembimbing_2_id' => $firstAdvisor->id,
             ])
+            ->assertSessionHasErrors(['dosen_pembimbing_1_id', 'dosen_pembimbing_2_id']);
+
+        $this->post(route('mahasiswa.pengajuan-pembimbing.store'), [
+            'dosen_pembimbing_1_id' => $firstAdvisor->id,
+            'dosen_pembimbing_2_id' => $secondAdvisor->id,
+            'catatan_mahasiswa' => 'Topik skripsi sistem informasi.',
+        ])
             ->assertRedirect(route('mahasiswa.pengajuan-pembimbing.index'));
 
         $this->post(route('mahasiswa.pengajuan-pembimbing.store'), [
-            'dosen_id' => $secondAdvisor->id,
+            'dosen_pembimbing_1_id' => $thirdAdvisor->id,
+            'dosen_pembimbing_2_id' => $secondAdvisor->id,
         ])->assertUnprocessable();
 
-        $this->assertDatabaseCount('pengajuan_pembimbing', 1);
+        $this->assertDatabaseCount('pengajuan_pembimbing', 2);
         $this->assertDatabaseHas('pengajuan_pembimbing', [
             'mahasiswa_id' => $student->id,
             'dosen_id' => $firstAdvisor->id,
+            'posisi' => 1,
+            'status' => 'pending',
+            'catatan_mahasiswa' => 'Topik skripsi sistem informasi.',
+        ]);
+        $this->assertDatabaseHas('pengajuan_pembimbing', [
+            'mahasiswa_id' => $student->id,
+            'dosen_id' => $secondAdvisor->id,
+            'posisi' => 2,
             'status' => 'pending',
             'catatan_mahasiswa' => 'Topik skripsi sistem informasi.',
         ]);
     }
 
-    public function test_student_cannot_apply_if_assigned_or_to_an_ineligible_advisor(): void
+    public function test_student_cannot_apply_if_fully_assigned_or_to_an_ineligible_advisor(): void
     {
         $assignedStudent = $this->createStudent();
-        $assignedAdvisor = $this->createAdvisor();
-        $this->assignStudentTo($assignedAdvisor, $assignedStudent);
+        $assignedAdvisorOne = $this->createAdvisor();
+        $assignedAdvisorTwo = $this->createAdvisor();
+        $this->assignStudentTo($assignedAdvisorOne, $assignedStudent, posisi: 1);
+        $this->assignStudentTo($assignedAdvisorTwo, $assignedStudent, posisi: 2);
 
         $this->actingAs($assignedStudent->user)
             ->post(route('mahasiswa.pengajuan-pembimbing.store'), [
-                'dosen_id' => $assignedAdvisor->id,
+                'dosen_pembimbing_1_id' => $assignedAdvisorOne->id,
+                'dosen_pembimbing_2_id' => $assignedAdvisorTwo->id,
             ])
             ->assertUnprocessable();
 
         $student = $this->createStudent();
+        $eligibleAdvisor = $this->createAdvisor();
         $unavailableAdvisor = $this->createAdvisor(available: false);
         $fullAdvisor = $this->createAdvisor(quota: 1);
-        $this->assignStudentTo($fullAdvisor);
+        $this->assignStudentTo($fullAdvisor, posisi: 1);
         $externalAdvisor = $this->createAdvisor(email: 'advisor.external@example.com');
 
         $this->actingAs($student->user);
 
-        foreach ([$unavailableAdvisor, $fullAdvisor, $externalAdvisor] as $advisor) {
+        foreach ([$unavailableAdvisor, $fullAdvisor, $externalAdvisor] as $ineligible) {
             $this->post(route('mahasiswa.pengajuan-pembimbing.store'), [
-                'dosen_id' => $advisor->id,
+                'dosen_pembimbing_1_id' => $eligibleAdvisor->id,
+                'dosen_pembimbing_2_id' => $ineligible->id,
             ])->assertUnprocessable();
         }
 
@@ -103,38 +134,68 @@ class ManajemenDosenPembimbingTest extends TestCase
         ]);
     }
 
-    public function test_dosen_can_approve_pending_application_and_create_assignment(): void
+    public function test_both_advisors_can_approve_and_combined_quota_counts_both_positions(): void
     {
         $student = $this->createStudent();
-        $advisor = $this->createAdvisor(quota: 1);
-        $application = $this->createPendingApplication($student, $advisor);
+        $advisorOne = $this->createAdvisor(quota: 1);
+        $advisorTwo = $this->createAdvisor(quota: 1);
+        $applicationOne = $this->createPendingApplication($student, $advisorOne, posisi: 1);
+        $applicationTwo = $this->createPendingApplication($student, $advisorTwo, posisi: 2);
 
-        $this->actingAs($advisor->user)
-            ->patch(route('dosen.pengajuan-pembimbing.approve', $application->id))
+        $this->actingAs($advisorOne->user)
+            ->get(route('dosen.pengajuan-pembimbing.index'))
+            ->assertOk()
+            ->assertSee('Pembimbing 1');
+
+        $this->actingAs($advisorOne->user)
+            ->patch(route('dosen.pengajuan-pembimbing.approve', $applicationOne->id))
+            ->assertRedirect();
+
+        $this->actingAs($advisorTwo->user)
+            ->patch(route('dosen.pengajuan-pembimbing.approve', $applicationTwo->id))
             ->assertRedirect();
 
         $this->assertDatabaseHas('pengajuan_pembimbing', [
-            'id' => $application->id,
+            'id' => $applicationOne->id,
+            'status' => 'approved',
+        ]);
+        $this->assertDatabaseHas('pengajuan_pembimbing', [
+            'id' => $applicationTwo->id,
             'status' => 'approved',
         ]);
         $this->assertDatabaseHas('pembimbing_skripsi', [
             'mahasiswa_id' => $student->id,
-            'dosen_id' => $advisor->id,
-            'pengajuan_pembimbing_id' => $application->id,
+            'dosen_id' => $advisorOne->id,
+            'posisi' => 1,
+            'pengajuan_pembimbing_id' => $applicationOne->id,
+        ]);
+        $this->assertDatabaseHas('pembimbing_skripsi', [
+            'mahasiswa_id' => $student->id,
+            'dosen_id' => $advisorTwo->id,
+            'posisi' => 2,
+            'pengajuan_pembimbing_id' => $applicationTwo->id,
         ]);
 
-        $this->patch(route('dosen.pengajuan-pembimbing.approve', $application->id))
+        // Combined quota: advisorTwo is now full (1/1 as Pembimbing 2) and cannot approve another student.
+        $anotherStudent = $this->createStudent();
+        $extraApplication = $this->createPendingApplication($anotherStudent, $advisorTwo, posisi: 1);
+
+        $this->actingAs($advisorTwo->user)
+            ->patch(route('dosen.pengajuan-pembimbing.approve', $extraApplication->id))
             ->assertUnprocessable();
-        $this->assertDatabaseCount('pembimbing_skripsi', 1);
+
+        $this->patch(route('dosen.pengajuan-pembimbing.approve', $applicationTwo->id))
+            ->assertUnprocessable();
+        $this->assertDatabaseCount('pembimbing_skripsi', 2);
     }
 
     public function test_dosen_cannot_approve_when_capacity_is_full(): void
     {
         $advisor = $this->createAdvisor(quota: 1);
-        $this->assignStudentTo($advisor);
+        $this->assignStudentTo($advisor, posisi: 2);
 
         $student = $this->createStudent();
-        $application = $this->createPendingApplication($student, $advisor);
+        $application = $this->createPendingApplication($student, $advisor, posisi: 1);
 
         $this->actingAs($advisor->user)
             ->patch(route('dosen.pengajuan-pembimbing.approve', $application->id))
@@ -151,7 +212,7 @@ class ManajemenDosenPembimbingTest extends TestCase
     {
         $student = $this->createStudent();
         $advisor = $this->createAdvisor();
-        $application = $this->createPendingApplication($student, $advisor);
+        $application = $this->createPendingApplication($student, $advisor, posisi: 1);
 
         $advisor->kapasitasPembimbing()->update(['is_available' => false]);
 
@@ -168,41 +229,64 @@ class ManajemenDosenPembimbingTest extends TestCase
         ]);
     }
 
-    public function test_rejection_requires_a_reason_and_preserves_history_for_resubmission(): void
+    public function test_partial_rejection_requires_reason_and_allows_replacing_only_rejected_position(): void
     {
         $student = $this->createStudent();
         $firstAdvisor = $this->createAdvisor();
         $secondAdvisor = $this->createAdvisor();
-        $application = $this->createPendingApplication($student, $firstAdvisor);
+        $replacementAdvisor = $this->createAdvisor();
 
+        $this->actingAs($student->user)
+            ->post(route('mahasiswa.pengajuan-pembimbing.store'), [
+                'dosen_pembimbing_1_id' => $firstAdvisor->id,
+                'dosen_pembimbing_2_id' => $secondAdvisor->id,
+            ])
+            ->assertRedirect();
+
+        $app1 = PengajuanPembimbing::where('mahasiswa_id', $student->id)->where('posisi', 1)->firstOrFail();
+        $app2 = PengajuanPembimbing::where('mahasiswa_id', $student->id)->where('posisi', 2)->firstOrFail();
+
+        // Pembimbing 1 approves.
         $this->actingAs($firstAdvisor->user)
-            ->patch(route('dosen.pengajuan-pembimbing.reject', $application->id), [])
+            ->patch(route('dosen.pengajuan-pembimbing.approve', $app1->id))
+            ->assertRedirect();
+
+        // Pembimbing 2 rejects (reason required).
+        $this->actingAs($secondAdvisor->user)
+            ->patch(route('dosen.pengajuan-pembimbing.reject', $app2->id), [])
             ->assertSessionHasErrors('alasan_penolakan');
 
-        $this->patch(route('dosen.pengajuan-pembimbing.reject', $application->id), [
+        $this->patch(route('dosen.pengajuan-pembimbing.reject', $app2->id), [
             'alasan_penolakan' => 'Topik belum sesuai bidang keahlian.',
         ])->assertRedirect();
 
         $this->assertDatabaseHas('pengajuan_pembimbing', [
-            'id' => $application->id,
+            'id' => $app2->id,
             'status' => 'rejected',
             'alasan_penolakan' => 'Topik belum sesuai bidang keahlian.',
         ]);
 
+        // Student sees approved Pembimbing 1, rejection reason, and replacement form for Pembimbing 2.
         $this->actingAs($student->user)
-            ->post(route('mahasiswa.pengajuan-pembimbing.store'), [
-                'dosen_id' => $secondAdvisor->id,
-            ])
-            ->assertRedirect(route('mahasiswa.pengajuan-pembimbing.index'));
+            ->get(route('mahasiswa.pengajuan-pembimbing.index'))
+            ->assertOk()
+            ->assertSee('Pilih Pengganti Pembimbing 2')
+            ->assertSee('Topik belum sesuai bidang keahlian.');
 
-        $this->assertDatabaseCount('pengajuan_pembimbing', 2);
-        $this->assertDatabaseHas('pengajuan_pembimbing', [
-            'id' => $application->id,
-            'status' => 'rejected',
-        ]);
+        // Cannot pick firstAdvisor again for Pembimbing 2.
+        $this->post(route('mahasiswa.pengajuan-pembimbing.store'), [
+            'dosen_id' => $firstAdvisor->id,
+        ])->assertUnprocessable();
+
+        // Picking replacementAdvisor succeeds for Pembimbing 2.
+        $this->post(route('mahasiswa.pengajuan-pembimbing.store'), [
+            'dosen_id' => $replacementAdvisor->id,
+        ])->assertRedirect(route('mahasiswa.pengajuan-pembimbing.index'));
+
         $this->assertDatabaseHas('pengajuan_pembimbing', [
             'mahasiswa_id' => $student->id,
-            'dosen_id' => $secondAdvisor->id,
+            'dosen_id' => $replacementAdvisor->id,
+            'posisi' => 2,
             'status' => 'pending',
         ]);
     }
@@ -210,8 +294,8 @@ class ManajemenDosenPembimbingTest extends TestCase
     public function test_korprodi_cannot_reduce_quota_below_active_supervisions(): void
     {
         $advisor = $this->createAdvisor(quota: 2);
-        $this->assignStudentTo($advisor);
-        $this->assignStudentTo($advisor);
+        $this->assignStudentTo($advisor, posisi: 1);
+        $this->assignStudentTo($advisor, posisi: 2);
         $coordinator = User::factory()->create([
             'role' => 'korprodi',
             'is_active' => true,
@@ -246,7 +330,7 @@ class ManajemenDosenPembimbingTest extends TestCase
         $student = $this->createStudent();
         $owner = $this->createAdvisor();
         $otherAdvisor = $this->createAdvisor();
-        $application = $this->createPendingApplication($student, $otherAdvisor);
+        $application = $this->createPendingApplication($student, $otherAdvisor, posisi: 1);
 
         $this->actingAs($student->user)
             ->get(route('dosen.pengajuan-pembimbing.index'))
@@ -306,23 +390,25 @@ class ManajemenDosenPembimbingTest extends TestCase
         return $advisor->load('user');
     }
 
-    private function createPendingApplication(Mahasiswa $student, Dosen $advisor): PengajuanPembimbing
+    private function createPendingApplication(Mahasiswa $student, Dosen $advisor, int $posisi = 1): PengajuanPembimbing
     {
         return PengajuanPembimbing::create([
             'mahasiswa_id' => $student->id,
             'dosen_id' => $advisor->id,
+            'posisi' => $posisi,
             'status' => 'pending',
             'catatan_mahasiswa' => null,
             'tanggal_pengajuan' => now(),
         ]);
     }
 
-    private function assignStudentTo(Dosen $advisor, ?Mahasiswa $student = null): void
+    private function assignStudentTo(Dosen $advisor, ?Mahasiswa $student = null, int $posisi = 1): void
     {
         $student ??= $this->createStudent();
         $application = PengajuanPembimbing::create([
             'mahasiswa_id' => $student->id,
             'dosen_id' => $advisor->id,
+            'posisi' => $posisi,
             'status' => 'approved',
             'tanggal_pengajuan' => now(),
             'tanggal_keputusan' => now(),
@@ -331,6 +417,7 @@ class ManajemenDosenPembimbingTest extends TestCase
         PembimbingSkripsi::create([
             'mahasiswa_id' => $student->id,
             'dosen_id' => $advisor->id,
+            'posisi' => $posisi,
             'pengajuan_pembimbing_id' => $application->id,
             'tanggal_penetapan' => now()->toDateString(),
         ]);

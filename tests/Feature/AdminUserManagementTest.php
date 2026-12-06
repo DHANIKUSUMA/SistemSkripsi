@@ -138,11 +138,13 @@ class AdminUserManagementTest extends TestCase
                 'email' => 'transisi@trunojoyo.ac.id',
                 'role' => 'korprodi',
                 'is_active' => '1',
+                'korprodi_program_studi' => 'Sistem Informasi',
             ])
             ->assertRedirect(route('admin.users.index'));
 
         $this->assertDatabaseMissing('dosen', ['user_id' => $user->id]);
         $this->assertDatabaseMissing('mahasiswa', ['user_id' => $user->id]);
+        $this->assertSame('Sistem Informasi', $user->fresh()->program_studi);
 
         // Mahasiswa with thesis history cannot switch role away from mahasiswa.
         $studentWithHistory = User::factory()->create([
@@ -303,6 +305,36 @@ class AdminUserManagementTest extends TestCase
                 'nidn' => '0088776655',
             ])
             ->assertSessionHasErrors(['nidn']);
+    }
+
+    public function test_admin_must_assign_a_program_study_to_korprodi_accounts(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin)
+            ->post(route('admin.users.store'), [
+                'name' => 'Korprodi Baru',
+                'email' => 'korprodi.baru@trunojoyo.ac.id',
+                'role' => 'korprodi',
+                'is_active' => '1',
+            ])
+            ->assertSessionHasErrors('program_studi');
+
+        $this->actingAs($admin)
+            ->post(route('admin.users.store'), [
+                'name' => 'Korprodi Baru',
+                'email' => 'korprodi.baru@trunojoyo.ac.id',
+                'role' => 'korprodi',
+                'is_active' => '1',
+                'korprodi_program_studi' => 'Sistem Informasi',
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'korprodi.baru@trunojoyo.ac.id',
+            'role' => 'korprodi',
+            'program_studi' => 'Sistem Informasi',
+        ]);
     }
 
     public function test_non_admin_and_guests_cannot_access_or_modify_user_management(): void

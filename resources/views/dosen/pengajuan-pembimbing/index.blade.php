@@ -56,6 +56,7 @@
                             <thead class="bg-gray-50">
                                 <tr>
                                     <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Mahasiswa</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Posisi</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Catatan</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Tanggal</th>
                                     <th class="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Status / Tindakan</th>
@@ -68,6 +69,11 @@
                                             <div class="font-medium">{{ $item->mahasiswa->user->name }}</div>
                                             <div class="text-gray-500">{{ $item->mahasiswa->nim }}</div>
                                             <div class="text-gray-500">{{ $item->mahasiswa->user->email }}</div>
+                                        </td>
+                                        <td class="px-6 py-4 align-top text-sm text-gray-700">
+                                            <span class="inline-flex rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                                                {{ $item->posisiLabel() }}
+                                            </span>
                                         </td>
                                         <td class="px-6 py-4 align-top text-sm text-gray-600">
                                             {{ $item->catatan_mahasiswa ?: '-' }}

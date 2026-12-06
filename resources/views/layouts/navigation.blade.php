@@ -20,17 +20,35 @@
                         <x-nav-link :href="route('mahasiswa.pengajuan-pembimbing.index')" :active="request()->routeIs('mahasiswa.pengajuan-pembimbing.*')">
                             {{ __('Pengajuan Pembimbing') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('mahasiswa.bimbingan.index')" :active="request()->routeIs('mahasiswa.bimbingan.*')">
+                            {{ __('Bimbingan & Draf') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('mahasiswa.sesi-lab.index')" :active="request()->routeIs('mahasiswa.sesi-lab.*')">
+                            {{ __('Sesi Lab') }}
+                        </x-nav-link>
                     @elseif (Auth::user()->role === 'dosen')
                         <x-nav-link :href="route('dosen.pengajuan-pembimbing.index')" :active="request()->routeIs('dosen.pengajuan-pembimbing.*')">
                             {{ __('Pengajuan Mahasiswa') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('dosen.bimbingan.index')" :active="request()->routeIs('dosen.bimbingan.*')">
+                            {{ __('Bimbingan Mahasiswa') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('dosen.sesi-lab.index')" :active="request()->routeIs('dosen.sesi-lab.*')">
+                            {{ __('Sesi Lab') }}
                         </x-nav-link>
                     @elseif (Auth::user()->role === 'korprodi')
                         <x-nav-link :href="route('korprodi.kapasitas-pembimbing.index')" :active="request()->routeIs('korprodi.kapasitas-pembimbing.*')">
                             {{ __('Kapasitas Dosen') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('korprodi.rekap-sesi-lab.index')" :active="request()->routeIs('korprodi.rekap-sesi-lab.*')">
+                            {{ __('Rekap Sesi Lab') }}
+                        </x-nav-link>
                     @elseif (Auth::user()->role === 'admin')
                         <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
                             {{ __('Kelola Akun') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('admin.inactivity-configuration.index')" :active="request()->routeIs('admin.inactivity-configuration.*')">
+                            {{ __('Threshold Inaktivitas') }}
                         </x-nav-link>
                         <x-nav-link :href="route('admin.siakad-sync.index')" :active="request()->routeIs('admin.siakad-sync.*')">
                             {{ __('Sinkronisasi SIAKAD') }}
@@ -39,6 +57,18 @@
                             {{ __('Log Sinkronisasi') }}
                         </x-nav-link>
                     @endif
+
+                    @php
+                        $navUnreadCount = Auth::user()->unreadNotifications()->count();
+                    @endphp
+                    <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                        {{ __('Notifikasi') }}
+                        @if ($navUnreadCount > 0)
+                            <span class="ms-1.5 inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
+                                {{ $navUnreadCount }}
+                            </span>
+                        @endif
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -99,17 +129,35 @@
                 <x-responsive-nav-link :href="route('mahasiswa.pengajuan-pembimbing.index')" :active="request()->routeIs('mahasiswa.pengajuan-pembimbing.*')">
                     {{ __('Pengajuan Pembimbing') }}
                 </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('mahasiswa.bimbingan.index')" :active="request()->routeIs('mahasiswa.bimbingan.*')">
+                    {{ __('Bimbingan & Draf') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('mahasiswa.sesi-lab.index')" :active="request()->routeIs('mahasiswa.sesi-lab.*')">
+                    {{ __('Sesi Lab') }}
+                </x-responsive-nav-link>
             @elseif (Auth::user()->role === 'dosen')
                 <x-responsive-nav-link :href="route('dosen.pengajuan-pembimbing.index')" :active="request()->routeIs('dosen.pengajuan-pembimbing.*')">
                     {{ __('Pengajuan Mahasiswa') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('dosen.bimbingan.index')" :active="request()->routeIs('dosen.bimbingan.*')">
+                    {{ __('Bimbingan Mahasiswa') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('dosen.sesi-lab.index')" :active="request()->routeIs('dosen.sesi-lab.*')">
+                    {{ __('Sesi Lab') }}
                 </x-responsive-nav-link>
             @elseif (Auth::user()->role === 'korprodi')
                 <x-responsive-nav-link :href="route('korprodi.kapasitas-pembimbing.index')" :active="request()->routeIs('korprodi.kapasitas-pembimbing.*')">
                     {{ __('Kapasitas Dosen') }}
                 </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('korprodi.rekap-sesi-lab.index')" :active="request()->routeIs('korprodi.rekap-sesi-lab.*')">
+                    {{ __('Rekap Sesi Lab') }}
+                </x-responsive-nav-link>
             @elseif (Auth::user()->role === 'admin')
                 <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
                     {{ __('Kelola Akun') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('admin.inactivity-configuration.index')" :active="request()->routeIs('admin.inactivity-configuration.*')">
+                    {{ __('Threshold Inaktivitas') }}
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('admin.siakad-sync.index')" :active="request()->routeIs('admin.siakad-sync.*')">
                     {{ __('Sinkronisasi SIAKAD') }}
@@ -118,6 +166,13 @@
                     {{ __('Log Sinkronisasi') }}
                 </x-responsive-nav-link>
             @endif
+
+            <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                {{ __('Notifikasi') }}
+                @if (($navUnreadCount ?? 0) > 0)
+                    ({{ $navUnreadCount }})
+                @endif
+            </x-responsive-nav-link>
         </div>
 
         <!-- Responsive Settings Options -->

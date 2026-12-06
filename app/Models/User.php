@@ -24,6 +24,7 @@ class User extends Authenticatable
         'google_id',
         'password',
         'role',
+        'program_studi',
         'is_active',
     ];
 

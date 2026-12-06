@@ -35,4 +35,33 @@ class Dosen extends Model
     {
         return $this->hasMany(PembimbingSkripsi::class);
     }
+
+    public function bimbingan(): HasMany
+    {
+        return $this->hasMany(Bimbingan::class)
+            ->orderByDesc('tanggal_bimbingan')
+            ->orderByDesc('id');
+    }
+
+    public function drafRevisi(): HasMany
+    {
+        return $this->hasMany(DrafRevisi::class)
+            ->orderByDesc('tanggal_unggah')
+            ->orderByDesc('versi');
+    }
+
+    public function pengajuanTahapSkripsi(): HasMany
+    {
+        return $this->hasMany(PengajuanTahapSkripsi::class)
+            ->orderByDesc('tanggal_pengajuan')
+            ->orderByDesc('id');
+    }
+
+    public function sesiLab(): HasMany
+    {
+        return $this->hasMany(SesiLab::class)
+            ->orderByDesc('tanggal_sesi')
+            ->orderByDesc('waktu_mulai')
+            ->orderByDesc('id');
+    }
 }

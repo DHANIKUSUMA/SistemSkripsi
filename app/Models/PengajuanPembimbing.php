@@ -13,6 +13,7 @@ class PengajuanPembimbing extends Model
     protected $fillable = [
         'mahasiswa_id',
         'dosen_id',
+        'posisi',
         'status',
         'catatan_mahasiswa',
         'alasan_penolakan',
@@ -23,6 +24,7 @@ class PengajuanPembimbing extends Model
     protected function casts(): array
     {
         return [
+            'posisi' => 'integer',
             'tanggal_pengajuan' => 'datetime',
             'tanggal_keputusan' => 'datetime',
         ];
@@ -41,5 +43,10 @@ class PengajuanPembimbing extends Model
     public function penetapan(): HasOne
     {
         return $this->hasOne(PembimbingSkripsi::class);
+    }
+
+    public function posisiLabel(): string
+    {
+        return "Pembimbing {$this->posisi}";
     }
 }

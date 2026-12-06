@@ -1,17 +1,27 @@
 
 <?php
 
+use App\Http\Controllers\Admin\InactivityConfigurationController;
 use App\Http\Controllers\Admin\SiakadSyncController;
 use App\Http\Controllers\Admin\SiakadSyncLogController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Dosen\BimbinganController as DosenBimbinganController;
 use App\Http\Controllers\Dosen\PengajuanPembimbingController as DosenPengajuanController;
+use App\Http\Controllers\Dosen\SesiLabController as DosenSesiLabController;
 use App\Http\Controllers\DosenController;
+use App\Http\Controllers\DrafRevisiDownloadController;
 use App\Http\Controllers\Korprodi\KapasitasPembimbingController;
+use App\Http\Controllers\Korprodi\RekapSesiLabController;
+use App\Http\Controllers\Mahasiswa\BimbinganController as MahasiswaBimbinganController;
 use App\Http\Controllers\Mahasiswa\PengajuanPembimbingController as MahasiswaPengajuanController;
+use App\Http\Controllers\Mahasiswa\PengajuanTahapController as MahasiswaPengajuanTahapController;
+use App\Http\Controllers\Mahasiswa\SesiLabController as MahasiswaSesiLabController;
 use App\Http\Controllers\MahasiswaController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SesiLabDownloadController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -60,6 +70,14 @@ Route::middleware(['auth', 'active'])->group(function () {
         'update',
     ])->name('profile.update');
 
+    // Pusat Notifikasi
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])
+        ->name('notifications.read-all');
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
+        ->name('notifications.read');
+
     // Logout
     Route::post('/logout', function () {
         Auth::logout();
@@ -82,6 +100,11 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::resource('mahasiswa', MahasiswaController::class);
             Route::resource('dosen', DosenController::class);
 
+            Route::get('/inactivity-configuration', [InactivityConfigurationController::class, 'index'])
+                ->name('inactivity-configuration.index');
+            Route::put('/inactivity-configuration', [InactivityConfigurationController::class, 'update'])
+                ->name('inactivity-configuration.update');
+
             Route::get('/siakad-sync', [SiakadSyncController::class, 'index'])
                 ->name('siakad-sync.index');
             Route::post('/siakad-sync', [SiakadSyncController::class, 'store'])
@@ -103,6 +126,24 @@ Route::middleware(['auth', 'active'])->group(function () {
 
         Route::post('/pengajuan-pembimbing', [MahasiswaPengajuanController::class, 'store'])
             ->name('pengajuan-pembimbing.store');
+
+        Route::get('/bimbingan', [MahasiswaBimbinganController::class, 'index'])
+            ->name('bimbingan.index');
+
+        Route::post('/bimbingan', [MahasiswaBimbinganController::class, 'store'])
+            ->name('bimbingan.store');
+
+        Route::post('/bimbingan/draf', [MahasiswaBimbinganController::class, 'storeDraf'])
+            ->name('bimbingan.draf.store');
+
+        Route::post('/pengajuan-tahap', [MahasiswaPengajuanTahapController::class, 'store'])
+            ->name('pengajuan-tahap.store');
+
+        Route::get('/sesi-lab', [MahasiswaSesiLabController::class, 'index'])
+            ->name('sesi-lab.index');
+
+        Route::post('/sesi-lab', [MahasiswaSesiLabController::class, 'store'])
+            ->name('sesi-lab.store');
     });
 
     // DOSEN
@@ -115,6 +156,33 @@ Route::middleware(['auth', 'active'])->group(function () {
 
         Route::patch('/pengajuan-pembimbing/{id}/reject', [DosenPengajuanController::class, 'reject'])
             ->name('pengajuan-pembimbing.reject');
+
+        Route::get('/bimbingan', [DosenBimbinganController::class, 'index'])
+            ->name('bimbingan.index');
+
+        Route::patch('/draf-revisi/{draf}/verify', [DosenBimbinganController::class, 'verifyDraf'])
+            ->name('draf-revisi.verify');
+
+        Route::patch('/pengajuan-tahap/{pengajuan}/approve', [DosenBimbinganController::class, 'approveTahap'])
+            ->name('pengajuan-tahap.approve');
+
+        Route::patch('/pengajuan-tahap/{pengajuan}/reject', [DosenBimbinganController::class, 'rejectTahap'])
+            ->name('pengajuan-tahap.reject');
+
+        Route::get('/sesi-lab', [DosenSesiLabController::class, 'index'])
+            ->name('sesi-lab.index');
+
+        Route::patch('/sesi-lab/{sesi}/verify', [DosenSesiLabController::class, 'verify'])
+            ->name('sesi-lab.verify');
+    });
+
+    // UNDUH DRAF & LOG LAB PRIVAT (MAHASISWA PEMILIK & DOSEN PEMBIMBING TUJUAN)
+    Route::middleware('role:mahasiswa,dosen')->group(function () {
+        Route::get('/draf-revisi/{draf}/download', DrafRevisiDownloadController::class)
+            ->name('draf-revisi.download');
+
+        Route::get('/sesi-lab/{sesi}/download', SesiLabDownloadController::class)
+            ->name('sesi-lab.download');
     });
 
     // KORPRODI
@@ -124,6 +192,12 @@ Route::middleware(['auth', 'active'])->group(function () {
 
         Route::put('/kapasitas-pembimbing/{dosen}', [KapasitasPembimbingController::class, 'update'])
             ->name('kapasitas-pembimbing.update');
+
+        Route::get('/rekap-sesi-lab', [RekapSesiLabController::class, 'index'])
+            ->name('rekap-sesi-lab.index');
+
+        Route::get('/rekap-sesi-lab/{mahasiswa}', [RekapSesiLabController::class, 'show'])
+            ->name('rekap-sesi-lab.show');
     });
 
 });

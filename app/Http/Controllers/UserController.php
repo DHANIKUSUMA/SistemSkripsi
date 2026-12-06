@@ -217,6 +217,11 @@ class UserController extends Controller
      */
     private function syncRoleProfile(User $user, array $validated): void
     {
+        $user->program_studi = $user->role === 'korprodi'
+            ? $validated['program_studi']
+            : null;
+        $user->save();
+
         if ($user->role === 'mahasiswa') {
             Mahasiswa::updateOrCreate(
                 ['user_id' => $user->id],
